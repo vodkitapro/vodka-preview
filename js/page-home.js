@@ -75,7 +75,7 @@
     const u = V.auth.user();
     $('#cta-title').textContent = u ? `Tu saldo te espera, ${u.nick}` : 'Crea tu cuenta gratis y recarga en segundos';
     $('#cta-text').textContent = u
-      ? 'Recarga saldo con Yape o Plin y compra tus diamantes, fragmentos y cajas cuando quieras.'
+      ? 'Recarga saldo con Yape o Plin y compra tus diamantes, fragmentos, cajas y tarjetas cuando quieras.'
       : 'Guarda tu saldo, mira tu historial y compra más rápido cada vez. Solo necesitas tu ID de jugador.';
     $('#cta-actions').innerHTML = u
       ? `<a class="btn btn-ice btn-lg" href="recargar.html"><span class="material-icons-round">add_card</span>Recargar saldo</a><a class="btn btn-ghost btn-lg" href="diamantes.html">Comprar ahora</a>`

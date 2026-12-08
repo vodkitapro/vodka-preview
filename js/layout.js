@@ -23,6 +23,7 @@
     { href: 'diamantes.html', label: 'Diamantes', key: 'diamonds', icon: 'diamond' },
     { href: 'fragmentos.html', label: 'Fragmentos', key: 'fragments', icon: 'auto_awesome' },
     { href: 'cajas.html', label: 'Cajas', key: 'boxes', icon: 'inventory_2' },
+    { href: 'tarjetas.html', label: 'Tarjetas', key: 'cards', icon: 'card_membership' },
     { href: 'ranking.html', label: 'Ranking', key: 'ranking', icon: 'leaderboard' },
     { href: 'soporte.html', label: 'Soporte', key: 'soporte', icon: 'support_agent' },
   ];
@@ -106,7 +107,7 @@
               <span class="brand-mark"><img src="img/avatar-sm.webp" width="46" height="46" alt="" loading="lazy"></span>
               <span class="brand-word"><svg class="crown" aria-hidden="true"><use href="#crown"/></svg><b>${name.toUpperCase()}</b><small>${esc(CFG.brand.slogan)}</small></span>
             </a>
-            <p>Diamantes, fragmentos y cajas para tu Free Fire. Compra solo con tu ID, paga con Yape o Plin y recibe tu pedido en minutos.</p>
+            <p>Diamantes, fragmentos, cajas, tarjetas y pase para tu Free Fire. Compra solo con tu ID, paga con Yape o Plin y recibe tu pedido en minutos.</p>
             <div class="footer-badges">
               <span class="chip"><span class="material-icons-round">bolt</span>Entrega en minutos</span>
               <span class="chip"><span class="material-icons-round">verified_user</span>100% seguro</span>
@@ -120,6 +121,7 @@
               <a href="diamantes.html">Diamantes</a>
               <a href="fragmentos.html">Fragmentos</a>
               <a href="cajas.html">Cajas</a>
+              <a href="tarjetas.html">Tarjetas y pase</a>
               <a href="ranking.html">Ranking</a>
               <a href="perfil.html">Mi panel</a>
             </div>
@@ -156,7 +158,7 @@
   /* -------------------------------------------------------- dock y flotantes */
   function dockHTML() {
     const u = auth.user();
-    const catalog = ['diamonds', 'fragments', 'boxes'].includes(page);
+    const catalog = ['diamonds', 'fragments', 'boxes', 'cards'].includes(page);
     const item = (href, icon, label, active) =>
       `<a href="${href}" class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}><span class="material-icons-round">${icon}</span>${label}</a>`;
     const center = u
@@ -303,6 +305,17 @@
     );
     out.push({ group: 'Fragmentos', icon: 'auto_awesome', title: 'Fragmentos', sub: 'Elige la cantidad que quieras', price: money(DATA.fragments.unit) + ' c/u', href: 'fragmentos.html', k: 'fragmentos fragmento universales armas' });
     out.push({ group: 'Cajas', icon: 'inventory_2', title: 'Cajas', sub: 'Elige la cantidad que quieras', price: money(DATA.boxes.unit) + ' c/u', href: 'cajas.html', k: 'cajas caja cajitas evolutivas' });
+    DATA.cards.forEach((p) =>
+      out.push({
+        group: 'Tarjetas y pase',
+        icon: 'card_membership',
+        title: p.name,
+        sub: p.tag,
+        price: money(p.price),
+        href: `tarjetas.html?pack=${p.id}`,
+        k: `${p.name} ${p.tag} ${p.id} tarjeta tarjetas membresia vip pase booyah semanal mensual`,
+      })
+    );
     [
       ['leaderboard', 'Ranking mensual', 'Los compradores más activos', 'ranking.html', 'ranking podio premios top'],
       ['support_agent', 'Centro de soporte', 'Ayuda, WhatsApp y preguntas frecuentes', 'soporte.html', 'soporte ayuda whatsapp faq preguntas'],
@@ -320,7 +333,7 @@
           <div class="modal-card">
             <div class="search-box">
               <span class="material-icons-round">search</span>
-              <input id="q" type="search" placeholder="Busca diamantes, fragmentos, cajas…" autocomplete="off" aria-label="Buscar en la tienda">
+              <input id="q" type="search" placeholder="Busca diamantes, cajas, tarjetas…" autocomplete="off" aria-label="Buscar en la tienda">
               <kbd>Esc</kbd>
             </div>
             <div class="search-results" id="q-results"></div>

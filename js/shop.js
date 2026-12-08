@@ -18,10 +18,12 @@
     return crown + Array.from({ length: Math.min(t, 3) }, () => V.gem()).join('');
   }
 
-  /* Tarjeta de paquete. Con `href` es un enlace (portada); sin él, un botón seleccionable. */
+  /* Tarjeta de paquete. Con `href` es un enlace (portada); sin él, un botón seleccionable.
+     Los diamantes llevan cantidad + bono; las tarjetas y el pase (`p.name`) llevan nombre y una línea de apoyo. */
   function packHTML(p, o) {
     o = o || {};
-    const tot = total(p);
+    const card = !!p.name;
+    const tot = card ? 0 : total(p);
     const d = pct(p);
     const tag = o.href ? 'a' : 'button';
     const attrs = o.href ? `href="${o.href}"` : `type="button" aria-pressed="false" data-id="${p.id}"`;
@@ -29,12 +31,17 @@
     const art = p.art
       ? `<span class="pack-art"><img src="${esc(p.art)}" alt="" width="480" height="320" loading="lazy" decoding="async"></span>`
       : `<span class="pack-gems">${gemsHTML(tot)}</span>`;
-    return `<${tag} class="pack" ${attrs}>
+    const head = card
+      ? `<span class="pack-amt">${esc(p.name)}</span>
+      <span class="pack-unit">${esc(p.tag)}</span>
+      <span class="pack-bonus">${esc(p.sub)}</span>`
+      : `<span class="pack-amt">${num(tot)}</span>
+      <span class="pack-unit">Diamantes</span>
+      <span class="pack-bonus">${num(p.base)} + ${num(p.bonus)} extra</span>`;
+    return `<${tag} class="pack${card ? ' is-card' : ''}" ${attrs}>
       ${d ? `<span class="pack-badge">-${d}%</span>` : ''}
       ${art}
-      <span class="pack-amt">${num(tot)}</span>
-      <span class="pack-unit">Diamantes</span>
-      <span class="pack-bonus">${num(p.base)} + ${num(p.bonus)} extra</span>
+      ${head}
       <span class="pack-price">${p.old ? `<s data-money="${p.old}">${money(p.old)}</s>` : ''}<b data-money="${p.price}">${money(p.price)}</b></span>
       ${o.cta ? `<span class="btn btn-primary btn-sm">${esc(o.cta)}</span>` : ''}
     </${tag}>`;

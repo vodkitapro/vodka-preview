@@ -25,6 +25,7 @@ VODKA.data = {
       tagline: 'Recarga por ID y recibe en minutos',
       unit: 'Diamantes',
       question: 'Elige tu paquete de diamantes',
+      packsLabel: 'Paquetes de diamantes',
     },
     fragments: {
       key: 'fragments',
@@ -45,6 +46,17 @@ VODKA.data = {
       tagline: 'Cajas evolutivas para llevar tus armas al máximo',
       unit: 'Cajas',
       question: '¿Cuántas cajas quieres?',
+    },
+    cards: {
+      key: 'cards',
+      page: 'tarjetas.html',
+      title: 'Tarjetas y pase',
+      icon: 'card_membership',
+      art: 'img/cat-tarjetas.webp',
+      tagline: 'Tarjeta semanal, tarjeta mensual y Pase Booyah',
+      unit: 'Tarjetas',
+      question: 'Elige tu tarjeta o pase',
+      packsLabel: 'Tarjetas y pase',
     },
   },
 
@@ -67,6 +79,16 @@ VODKA.data = {
   fragments: { unit: 0.3, min: 10, max: 1000, step: 10, def: 100, chips: [50, 100, 200, 300, 500, 1000] },
   boxes: { unit: 1.8, min: 5, max: 500, step: 5, def: 10, chips: [10, 25, 50, 100, 200, 300, 500] },
 
+  /* Tarjetas de membresía y pase: precio fijo por producto, sin bono. `art` = img/<id>.webp (480×320, fondo
+     transparente); `tag` es la línea corta de la tarjeta, `sub` el texto de apoyo.
+     PENDIENTE: precios reales del cliente. Los de ahora son de EJEMPLO, igual que los de los diamantes; si se
+     cambian, hay que cambiarlos también en la base (tabla catalog_items, ver supabase/06_tarjetas_y_pase.sql). */
+  cards: [
+    { id: 'semanal', name: 'Tarjeta semanal', tag: 'VIP · 7 días', sub: 'Recompensas cada día', price: 7.9, art: 'img/semanal.webp' },
+    { id: 'mensual', name: 'Tarjeta mensual', tag: 'VIP · 30 días', sub: 'Recompensas cada día', price: 35.9, art: 'img/mensual.webp' },
+    { id: 'booyah', name: 'Pase Booyah', tag: 'Pase de temporada', sub: 'Recompensas premium', price: 12.9, art: 'img/booyah.webp' },
+  ],
+
   /* Compras recientes (ticker). Datos de ejemplo. */
   ticker: [
     { nick: 'Kenji_FF', item: '2398 Diamantes', id: '4024****' },
@@ -79,6 +101,7 @@ VODKA.data = {
     { nick: 'KiraNinja', item: '100 Fragmentos', id: '7721****' },
     { nick: 'Rolo_YT', item: '341 Diamantes', id: '2085****' },
     { nick: 'Nico_Gamer', item: '50 Cajas', id: '6619****' },
+    { nick: 'ZoeFF', item: 'Tarjeta mensual', id: '7742****' },
   ],
 
   /* Reseñas de ejemplo */

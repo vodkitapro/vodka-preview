@@ -31,6 +31,7 @@
     diamonds: { icon: 'diamond', name: 'Diamantes' },
     fragments: { icon: 'auto_awesome', name: 'Fragmentos' },
     boxes: { icon: 'inventory_2', name: 'Cajas' },
+    cards: { icon: 'card_membership', name: 'Tarjetas y pase' },
   };
   const TABS = [
     ['atender', 'inbox', 'Por atender'],

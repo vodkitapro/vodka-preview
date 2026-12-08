@@ -519,9 +519,10 @@ body.menu-open .fab-stack {
   }
 }
 
-/* La navegación completa aparece desde 1080px; entre 1000 y 1079px se queda el menú hamburguesa
-   (con sesión iniciada la barra completa mide ~1180px y no cabe antes). */
-@media (min-width: 1080px) {
+/* La navegación completa (7 enlaces) aparece desde 1180px; por debajo, hasta 1000px, se queda el menú hamburguesa.
+   Medidas con el contenedor al máximo (1200px): la barra con enlaces cómodos mide ~1260px y no cabe, así que desde
+   1180px se usa la versión compacta (~1125px sin sesión, ~1060px con sesión) para que nunca se corte nada. */
+@media (min-width: 1180px) {
   .nav-links {
     display: flex;
   }
@@ -532,9 +533,6 @@ body.menu-open .fab-stack {
   .m-panel.open {
     display: none;
   }
-}
-/* Escritorio justo: se compacta la barra para que quepa sin cortar nada */
-@media (min-width: 1080px) and (max-width: 1239px) {
   .nav-inner {
     gap: 0.6rem;
   }
@@ -552,12 +550,15 @@ body.menu-open .fab-stack {
   .nav-actions {
     gap: 0.3rem;
   }
+  .cur-btn {
+    padding: 0 0.55rem 0 0.65rem;
+  }
+}
+/* Escritorio justo (contenedor < 1200px): además se ocultan la etiqueta «Saldo» y el código de moneda */
+@media (min-width: 1180px) and (max-width: 1239px) {
   .bal-pill .lbl,
   .cur-btn .code {
     display: none;
-  }
-  .cur-btn {
-    padding: 0 0.55rem 0 0.65rem;
   }
 }
 @media (max-width: 999px) {

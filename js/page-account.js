@@ -37,6 +37,7 @@
     diamonds: { icon: 'diamond', name: 'Diamantes' },
     fragments: { icon: 'auto_awesome', name: 'Fragmentos' },
     boxes: { icon: 'inventory_2', name: 'Cajas' },
+    cards: { icon: 'card_membership', name: 'Tarjetas y pase' },
   };
   const statusLabel = (tx) =>
     tx.status === 'ok' ? (tx.type === 'topup' ? 'Acreditada' : 'Completada') : tx.status === 'pending' ? (tx.type === 'topup' ? 'En revisión' : 'En proceso') : 'Rechazada';
@@ -121,7 +122,7 @@
       const buy = spent();
       const total = sum(buy.map((t) => -t.amount));
       if (!buy.length) {
-        $('#spend').innerHTML = empty('shopping_cart', 'Aún no tienes compras', 'Cuando compres diamantes, fragmentos o cajas verás aquí en qué gastas.', '<a class="btn btn-ice btn-sm" href="diamantes.html">Comprar ahora</a>');
+        $('#spend').innerHTML = empty('shopping_cart', 'Aún no tienes compras', 'Cuando compres diamantes, fragmentos, cajas o tarjetas verás aquí en qué gastas.', '<a class="btn btn-ice btn-sm" href="diamantes.html">Comprar ahora</a>');
         return;
       }
       $('#spend').innerHTML = Object.keys(PROD)

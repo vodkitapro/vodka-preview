@@ -1,6 +1,6 @@
 /* ==========================================================================
    VODKA STORE · page-catalog.js
-   Flujo de compra de Diamantes / Fragmentos / Cajas:
+   Flujo de compra de Diamantes / Fragmentos / Cajas / Tarjetas y pase:
    ID de jugador → producto → resumen → confirmación → comprobante.
 
    Funciona igual en demostración (core.js) y con Supabase (backend.js): solo
@@ -13,11 +13,14 @@
   const DATA = V.data;
   const { $, $$, esc, num, money, round2, clamp, sleep, ui, auth, wallet, store } = V;
 
-  const key = document.body.dataset.page; // diamonds | fragments | boxes
+  const key = document.body.dataset.page; // diamonds | fragments | boxes | cards
   const cat = DATA.catalog[key];
   if (!cat) return;
-  const free = key !== 'diamonds'; // fragmentos y cajas: cantidad libre
+  /* Diamantes y tarjetas/pase son paquetes de precio fijo; fragmentos y cajas, cantidad libre */
+  const LIST = key === 'diamonds' ? DATA.diamonds : key === 'cards' ? DATA.cards : null;
+  const free = !LIST;
   const conf = free ? DATA[key] : null;
+  const PICK = key === 'cards' ? 'una tarjeta o el pase' : 'un paquete';
   const params = new URLSearchParams(location.search);
   const pen = (n) => money(n, 'PEN'); // lo que realmente se cobra siempre es en soles
 
@@ -31,6 +34,8 @@
     if (!free) {
       const p = S.pack;
       if (!p) return null;
+      /* Tarjetas y pase: una sola unidad con nombre propio, sin bono */
+      if (p.name) return { label: p.name, qty: 1, price: p.price, old: p.old || 0, bonus: 0, detail: p.tag, valid: true };
       const tot = V.shop.total(p);
       return { label: `${num(tot)} ${cat.unit}`, qty: tot, price: p.price, old: p.old || 0, bonus: p.bonus, valid: true };
     }
@@ -120,10 +125,10 @@
   /* -------------------------------------------------- paso 2 · el producto */
   function buildPacks() {
     const box = $('#prod-body');
-    box.innerHTML = `<div class="packs" id="packs" role="group" aria-label="Paquetes de diamantes">${DATA.diamonds.map((p) => V.shop.packHTML(p)).join('')}</div>`;
+    box.innerHTML = `<div class="packs${key === 'cards' ? ' cards' : ''}" id="packs" role="group" aria-label="${esc(cat.packsLabel || 'Paquetes')}">${LIST.map((p) => V.shop.packHTML(p)).join('')}</div>`;
     box.addEventListener('click', (e) => {
       const b = e.target.closest('.pack');
-      if (b) select(DATA.diamonds.find((p) => p.id === b.dataset.id));
+      if (b) select(LIST.find((p) => p.id === b.dataset.id));
     });
   }
   function select(p) {
@@ -232,6 +237,7 @@
     const line = (k, v, cls) => `<div class="sum-line"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b></div>`;
     let html = line('Producto', p ? esc(p.label) : '<span class="muted">—</span>');
     if (p && p.bonus) html += line('Bono incluido', `+${num(p.bonus)} extra`);
+    if (p && p.detail) html += line('Incluye', esc(p.detail));
     html += line(
       'Cuenta',
       S.acct
@@ -257,7 +263,7 @@
     const t = totals();
     let hint = '';
     if (!S.acct) hint = V.live ? 'Confirma tu ID de jugador para continuar.' : 'Verifica tu ID de jugador para continuar.';
-    else if (!product()) hint = free ? 'Indica la cantidad que quieres.' : 'Elige un paquete para continuar.';
+    else if (!product()) hint = free ? 'Indica la cantidad que quieres.' : `Elige ${PICK} para continuar.`;
     else if (!t) hint = `Cantidad no válida: mínimo ${num(conf.min)}, de ${conf.step} en ${conf.step}.`;
     const h = $('#buy-hint');
     h.textContent = hint;
@@ -436,7 +442,7 @@
     }
     const t = totals();
     if (!t) {
-      ui.toast(free ? 'Indica una cantidad válida.' : 'Elige un paquete.', 'err');
+      ui.toast(free ? 'Indica una cantidad válida.' : `Elige ${PICK}.`, 'err');
       return $('#step-prod').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (!auth.user()) return askLogin();
@@ -518,7 +524,7 @@
     if (validQty(q)) S.qty = q;
     syncQty();
   } else {
-    const p = DATA.diamonds.find((x) => x.id === params.get('pack'));
+    const p = LIST.find((x) => x.id === params.get('pack'));
     if (p) select(p);
   }
 
