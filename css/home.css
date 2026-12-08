@@ -1,0 +1,531 @@
+/* ==========================================================================
+   VODKA STORE · home.css
+   Portada: hero con el personaje, cómo funciona, ranking, reseñas y banner final.
+   ========================================================================== */
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.6rem, 4vw, 3rem) 0 clamp(2.4rem, 5vw, 4rem);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(560px 420px at 76% 46%, rgba(var(--glow), 0.2), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 120 104'%3E%3Cpath d='M30 0h60l30 52-30 52H30L0 52z' fill='none' stroke='%237fb0ff' stroke-opacity='.07'/%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(180deg, #000 55%, transparent);
+  mask: linear-gradient(180deg, #000 55%, transparent);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 2rem;
+}
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1.3rem;
+  padding: 1rem 0;
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 5.8vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+.hero h1 .grad {
+  display: inline-block;
+}
+.hero .lead {
+  max-width: 520px;
+}
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.8rem;
+  margin-top: 0.6rem;
+}
+.hero-trust li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.hero-trust .ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  color: var(--accent);
+  background: rgba(var(--glow), 0.1);
+  border: 1px solid rgba(var(--glow), 0.28);
+}
+.hero-trust b {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.15;
+}
+.hero-trust small {
+  font-size: 0.76rem;
+  color: var(--text-3);
+}
+
+.hero-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 540px;
+}
+.hero-glow {
+  position: absolute;
+  width: min(540px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--glow), 0.5) 0%, rgba(47, 91, 255, 0.26) 40%, transparent 68%);
+  filter: blur(12px);
+  animation: pulse 5s ease-in-out infinite;
+}
+.hero-ring {
+  position: absolute;
+  width: min(430px, 84%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(var(--glow), 0.38);
+  animation: spin 70s linear infinite;
+}
+.hero-ring.two {
+  width: min(560px, 100%);
+  border: 1px solid rgba(var(--glow), 0.15);
+  animation-direction: reverse;
+  animation-duration: 110s;
+}
+.hero-mascot {
+  position: relative;
+  z-index: 2;
+  width: auto;
+  height: clamp(440px, 66vh, 640px);
+  filter: drop-shadow(0 22px 40px rgba(2, 6, 30, 0.6)) drop-shadow(0 0 28px rgba(var(--glow), 0.28));
+  animation: floaty 6s ease-in-out infinite;
+}
+.float-gem {
+  position: absolute;
+  z-index: 3;
+  height: auto;
+  filter: drop-shadow(0 0 14px rgba(var(--glow), 0.75));
+  animation: floaty 5s ease-in-out infinite;
+}
+.float-gem.g1 {
+  width: 56px;
+  left: 4%;
+  top: 16%;
+  animation-delay: -1s;
+}
+.float-gem.g2 {
+  width: 36px;
+  right: 2%;
+  top: 10%;
+  opacity: 0.85;
+  animation-delay: -2.5s;
+}
+.float-gem.g3 {
+  width: 44px;
+  left: 0;
+  bottom: 22%;
+  animation-delay: -4s;
+}
+.float-gem.g4 {
+  width: 30px;
+  right: 8%;
+  bottom: 14%;
+  opacity: 0.8;
+  animation-delay: -3s;
+}
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- Categorías ---------- */
+#catalogo {
+  scroll-margin-top: 90px;
+}
+
+/* ---------- Cómo funciona ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.4rem;
+}
+.step-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.8rem 1.5rem 1.6rem;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.step-card .n {
+  position: absolute;
+  right: 1rem;
+  top: 0.1rem;
+  font-family: var(--font-display);
+  font-size: 5.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(var(--glow), 0.28);
+}
+.step-card .ico {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 1.1rem;
+  border-radius: 18px;
+  transform: rotate(-6deg);
+  color: #fff;
+  background: var(--brand-grad);
+  box-shadow: 0 10px 24px rgba(var(--glow), 0.3);
+}
+.step-card .ico .material-icons-round {
+  font-size: 28px;
+}
+.step-card h3 {
+  margin-bottom: 0.4rem;
+  font-size: 1.25rem;
+}
+.step-card p {
+  font-size: 0.95rem;
+  color: var(--text-2);
+}
+
+/* ---------- Ranking (banner) ---------- */
+.rank-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 2rem;
+  overflow: hidden;
+  padding: clamp(1.6rem, 4vw, 3rem);
+  border-radius: 32px;
+  border: 1px solid var(--line-strong);
+  background: radial-gradient(500px 300px at 92% 0%, rgba(var(--glow), 0.24), transparent 65%), linear-gradient(135deg, var(--surface-2), var(--surface));
+}
+.rank-banner h2 {
+  margin: 0.9rem 0 0.7rem;
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+}
+.rank-banner p {
+  margin-bottom: 1.4rem;
+  color: var(--text-2);
+}
+.podium-mini {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.7rem;
+}
+.pm {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 0.4rem;
+  max-width: 130px;
+  text-align: center;
+  min-width: 0;
+}
+.pm .crown-ico {
+  width: 28px;
+  height: 20px;
+  color: var(--crown);
+  filter: drop-shadow(0 0 8px rgba(var(--glow), 0.8));
+}
+.pm .av {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: var(--surface-3);
+  border: 2px solid var(--accent);
+}
+.pm.p1 .av {
+  width: 66px;
+  height: 66px;
+  box-shadow: 0 0 28px rgba(var(--glow), 0.55);
+}
+.pm b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm .bar {
+  display: grid;
+  place-items: start center;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-radius: 16px 16px 6px 6px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--on-ice);
+  background: var(--ice-grad);
+}
+.pm.p1 .bar {
+  height: 128px;
+}
+.pm.p2 .bar {
+  height: 98px;
+  opacity: 0.85;
+}
+.pm.p3 .bar {
+  height: 74px;
+  opacity: 0.7;
+}
+
+/* ---------- Reseñas ---------- */
+.rev-wrap {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.2rem;
+}
+.rev-sum {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+.rev-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.rev-score b {
+  font-family: var(--font-display);
+  font-size: 3.8rem;
+  line-height: 1;
+}
+.rev-score span {
+  color: var(--text-3);
+  font-weight: 700;
+}
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--accent);
+}
+.stars .material-icons-round {
+  font-size: 18px;
+}
+.stars .off {
+  color: var(--surface-3);
+}
+.dist {
+  display: grid;
+  gap: 0.45rem;
+}
+.dist-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 38px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-3);
+}
+.dist-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.dist-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ice-grad);
+}
+.rev-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  padding: 0.2rem 0 0.8rem;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.rev-track::-webkit-scrollbar {
+  display: none;
+}
+.rev-card {
+  flex: 0 0 min(320px, 84%);
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  scroll-snap-align: start;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.rev-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rev-av {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #fff;
+  background: var(--brand-grad);
+}
+.rev-top b {
+  display: block;
+  line-height: 1.2;
+}
+.rev-card p {
+  font-size: 0.94rem;
+  color: var(--text-2);
+}
+.rev-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-3);
+}
+.rev-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 700;
+  color: var(--ok);
+}
+.rev-ver .material-icons-round {
+  font-size: 16px;
+}
+.rev-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ---------- Banner final ---------- */
+.cta {
+  --text: #eaf2ff;
+  --text-2: #b8c7ee;
+  --line: rgba(120, 160, 255, 0.2);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  align-items: center;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: clamp(1.8rem, 4vw, 3.2rem);
+  border-radius: 32px;
+  color: var(--text);
+  border: 1px solid rgba(var(--glow), 0.4);
+  background: radial-gradient(600px 320px at 100% 50%, rgba(63, 208, 255, 0.34), transparent 65%), linear-gradient(135deg, #15246a, #0a1340 70%);
+}
+.cta h2 {
+  margin: 0.9rem 0 0.7rem;
+  font-size: clamp(1.8rem, 3.6vw, 2.7rem);
+}
+.cta p {
+  max-width: 480px;
+  margin-bottom: 1.5rem;
+  color: var(--text-2);
+}
+.cta-art {
+  display: grid;
+  place-items: center;
+}
+.cta-art img {
+  width: min(250px, 100%);
+  filter: drop-shadow(0 0 44px rgba(63, 208, 255, 0.55));
+  animation: floaty 6s ease-in-out infinite;
+}
+
+@media (max-width: 960px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .hero-copy {
+    justify-items: center;
+    text-align: center;
+  }
+  .hero-trust {
+    justify-content: center;
+  }
+  .hero-cta {
+    justify-content: center;
+  }
+  .hero-art {
+    min-height: 440px;
+  }
+  .hero-mascot {
+    height: 440px;
+  }
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .rank-banner,
+  .cta {
+    grid-template-columns: 1fr;
+  }
+  .rev-wrap {
+    grid-template-columns: 1fr;
+  }
+  .cta-art {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .hero-art {
+    min-height: 380px;
+  }
+  .hero-mascot {
+    height: 380px;
+  }
+  .hero-trust li {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

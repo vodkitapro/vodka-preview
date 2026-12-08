@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ranking de compradores | Vodka</title>
+  <meta name="description" content="Los compradores más activos de Vodka llegan al podio cada mes y se llevan premios especiales. Mira el top 10 y sube de posición.">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/home.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="ranking">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+        <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Ranking</span></nav>
+        <div class="head-row">
+          <div>
+            <span class="eyebrow"><span class="material-icons-round">emoji_events</span>Comunidad <span class="demo-tag">Ejemplo</span></span>
+            <h1 style="margin-top:.8rem">Ranking de <span class="grad">compradores</span></h1>
+            <p class="lead">Los jugadores que más diamantes compran en el mes llegan al podio y se llevan premios especiales. El ranking se reinicia cada mes: siempre hay una nueva oportunidad de ser leyenda.</p>
+          </div>
+          <div class="rank-period" id="rank-period" aria-live="polite"></div>
+        </div>
+      </header>
+
+      <!-- Podio -->
+      <section class="section tight" aria-label="Podio del mes">
+        <div class="podium" id="podium"></div>
+        <div id="my-rank"></div>
+      </section>
+
+      <!-- Top 10 -->
+      <section class="section tight" aria-labelledby="top-title">
+        <div class="sec-row">
+          <div>
+            <h2 id="top-title">Del 4.º al 10.º puesto</h2>
+            <p>Cada diamante que compras en el mes suma a tu posición.</p>
+          </div>
+        </div>
+        <div class="rank-list" id="rank-list"></div>
+      </section>
+
+      <!-- Premios -->
+      <section class="section" aria-labelledby="prize-title">
+        <div class="sec-head">
+          <span class="eyebrow"><span class="material-icons-round">workspace_premium</span>Premios del mes</span>
+          <h2 id="prize-title">Lo que se llevan los mejores <span class="demo-tag">Ejemplo</span></h2>
+          <p>Al cierre de cada mes, el podio recibe su premio directo en su cuenta de Free Fire.</p>
+        </div>
+        <div class="prize-grid" id="prize-grid"></div>
+        <div class="notice" id="prize-note" style="margin-top:1.2rem" hidden>
+          <span class="material-icons-round">info</span>
+          <span>Metas y premios de ejemplo: el negocio define los reales antes de publicar.</span>
+        </div>
+
+        <div class="claim-box">
+          <div>
+            <h3>¿Quedaste en el podio? Reclama tu premio</h3>
+            <p>Déjanos tu ID de jugador y te escribimos por WhatsApp para verificar tu puesto y entregarte tu premio.</p>
+          </div>
+          <form class="claim" id="claim-form" novalidate>
+            <div class="field" style="margin:0">
+              <label class="sr-only" for="claim-id">ID de jugador de Free Fire</label>
+              <input class="input" id="claim-id" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Tu ID de Free Fire">
+              <span class="field-error" id="claim-err"></span>
+            </div>
+            <button class="btn btn-ice" type="submit"><span class="material-icons-round">redeem</span>Reclamar</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Cómo funciona -->
+      <section class="section" style="padding-top:0" aria-labelledby="how-title">
+        <div class="sec-head">
+          <span class="eyebrow"><span class="material-icons-round">trending_up</span>Cómo subir</span>
+          <h2 id="how-title">Tres pasos para llegar al podio</h2>
+        </div>
+        <div class="steps">
+          <article class="step-card reveal"><span class="n">1</span><div class="ico"><span class="material-icons-round">diamond</span></div><h3>Compra diamantes</h3><p>Cada diamante que compras en el mes con tu cuenta suma a tu puntaje del ranking.</p></article>
+          <article class="step-card reveal" style="--d:.1s"><span class="n">2</span><div class="ico"><span class="material-icons-round">leaderboard</span></div><h3>Sube posiciones</h3><p>El ranking se actualiza con cada compra completada. Mira cuántos te faltan para el siguiente puesto.</p></article>
+          <article class="step-card reveal" style="--d:.2s"><span class="n">3</span><div class="ico"><span class="material-icons-round">emoji_events</span></div><h3>Gana premios</h3><p>Los tres primeros del mes reciben su premio. Al empezar el mes siguiente, todos arrancan de cero.</p></article>
+        </div>
+        <div style="display:flex;justify-content:center;margin-top:2.2rem">
+          <a class="btn btn-ice btn-lg" href="diamantes.html"><span class="material-icons-round">diamond</span>Comprar diamantes</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/page-misc.js"></script>
+</body>
+</html>

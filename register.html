@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crear cuenta | Vodka</title>
+  <meta name="description" content="Crea tu cuenta gratis en Vodka: guarda tu saldo, recarga con Yape o Plin y compra diamantes, fragmentos y cajas de Free Fire más rápido.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/account.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="register" data-chrome="none">
+  <main class="auth" id="main">
+    <aside class="auth-side">
+      <img class="mascot" src="img/mascota-lg.webp" srcset="img/mascota-sm.webp 360w, img/mascota-lg.webp 640w" sizes="280px" width="640" height="1654" alt="Vodka, el personaje de la tienda, brindando sobre un cofre de diamantes">
+      <h2>Únete a la comunidad <span class="grad">Vodka</span></h2>
+      <p>Crear tu cuenta es gratis y te toma menos de un minuto.</p>
+      <ul class="auth-points">
+        <li><span class="material-icons-round">account_balance_wallet</span>Saldo propio para pagar al instante</li>
+        <li><span class="material-icons-round">emoji_events</span>Sube en el ranking y gana premios</li>
+        <li><span class="material-icons-round">verified_user</span>Solo pedimos tu ID, nunca tu contraseña de Free Fire</li>
+      </ul>
+    </aside>
+
+    <section class="auth-main">
+      <div class="auth-top">
+        <a class="brand" href="index.html" aria-label="Vodka: ir al inicio">
+          <span class="brand-mark"><img src="img/avatar-sm.webp" width="46" height="46" alt=""></span>
+          <span class="brand-word"><svg class="crown" aria-hidden="true"><use href="#crown"/></svg><b>VODKA</b><small>Free Fire Store</small></span>
+        </a>
+        <div class="row">
+          <button class="icon-btn" type="button" data-action="theme" aria-label="Cambiar tema"><span class="material-icons-round" data-theme-icon>light_mode</span></button>
+          <a class="btn btn-ghost btn-sm" href="index.html"><span class="material-icons-round">arrow_back</span>Tienda</a>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <!-- Paso 1: datos -->
+        <div class="step-pane" id="pane-form">
+          <h1>Crea tu cuenta</h1>
+          <p class="sub">Guarda tu saldo y tu historial, y compra más rápido cada vez.</p>
+
+          <form class="auth-form" id="reg-form" novalidate>
+            <div class="field">
+              <label for="nick">Nombre de usuario</label>
+              <div class="input-icon">
+                <span class="material-icons-round">person</span>
+                <input class="input" id="nick" name="nick" type="text" autocomplete="nickname" maxlength="16" placeholder="Ej: DinoAzul" required>
+              </div>
+              <span class="hint">De 3 a 16 caracteres: letras, números, _ . -</span>
+              <span class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="email">Correo electrónico</label>
+              <div class="input-icon">
+                <span class="material-icons-round">mail</span>
+                <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" required>
+              </div>
+              <span class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="phone">WhatsApp</label>
+              <div class="phone-row">
+                <select class="select" id="cc" name="cc" aria-label="Código de país"></select>
+                <input class="input" id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="987654321" required>
+              </div>
+              <span class="hint">Te avisamos por aquí cuando tu pedido esté listo.</span>
+              <span class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="password">Contraseña</label>
+              <div class="input-icon has-action">
+                <span class="material-icons-round">lock</span>
+                <input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required>
+                <button class="input-action" type="button" data-pw="password" aria-label="Mostrar contraseña"><span class="material-icons-round">visibility</span></button>
+              </div>
+              <div class="strength" id="strength" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="strength-label" id="strength-label" aria-live="polite"></div>
+              <span class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="password2">Repite tu contraseña</label>
+              <div class="input-icon has-action">
+                <span class="material-icons-round">lock_reset</span>
+                <input class="input" id="password2" name="password2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" required>
+                <button class="input-action" type="button" data-pw="password2" aria-label="Mostrar contraseña"><span class="material-icons-round">visibility</span></button>
+              </div>
+              <span class="field-error"></span>
+            </div>
+            <label class="check">
+              <input type="checkbox" id="terms">
+              <span>Acepto los <a class="link" href="legal.html#terminos" target="_blank" rel="noopener">términos de servicio</a> y la <a class="link" href="legal.html#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span>
+            </label>
+            <button class="btn btn-primary btn-lg btn-block" id="submit" type="submit"><span class="material-icons-round">person_add</span>Crear mi cuenta</button>
+          </form>
+
+          <div class="divider">o regístrate con</div>
+          <button class="social-btn" id="google" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+            Continuar con Google
+          </button>
+          <p class="auth-foot">¿Ya tienes cuenta? <a class="link" href="login.html" data-keep-next>Inicia sesión</a></p>
+        </div>
+
+        <!-- Paso 2: código de verificación -->
+        <div class="step-pane" id="pane-otp" hidden>
+          <button class="btn btn-text btn-sm" id="otp-back" type="button" style="margin:-.4rem 0 .8rem -.6rem"><span class="material-icons-round">arrow_back</span>Cambiar mis datos</button>
+          <h1>Verifica tu correo</h1>
+          <p class="sub">Te enviamos un código de 6 dígitos a <b id="otp-mail"></b>.</p>
+          <div class="demo-note">
+            <span class="material-icons-round">science</span>
+            <span>Vista previa: tu código de prueba es <b>123456</b>.</span>
+          </div>
+          <form class="auth-form" id="otp-form" novalidate>
+            <div class="otp" id="otp" role="group" aria-label="Código de verificación de 6 dígitos">
+              <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Dígito 1">
+              <input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito 2">
+              <input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito 3">
+              <input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito 4">
+              <input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito 5">
+              <input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Dígito 6">
+            </div>
+            <p class="form-alert" id="otp-msg" role="alert"><span class="material-icons-round">error</span><span>Ese código no es correcto. Revísalo e inténtalo otra vez.</span></p>
+            <button class="btn btn-primary btn-lg btn-block" id="otp-btn" type="submit"><span class="material-icons-round">verified</span>Verificar y crear cuenta</button>
+            <div class="otp-hint"><span>¿No te llegó el código?</span><button class="link" type="button" id="resend" disabled>Reenviar en 30 s</button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/page-auth.js"></script>
+</body>
+</html>

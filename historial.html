@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Historial | Vodka</title>
+  <meta name="description" content="Historial de tus recargas y compras en Vodka, con comprobante y código de confirmación.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <link rel="stylesheet" href="css/account.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="historial">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+      <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Historial</span></nav>
+        <h1>Historial de <span class="grad">movimientos</span></h1>
+        <p class="lead">Todas tus recargas y compras con su comprobante y código de confirmación.</p>
+        <div class="acc-tabs" id="acc-tabs" style="margin-bottom:0"></div>
+      </header>
+
+      <div class="stat-grid" id="h-stats"></div>
+
+      <div class="hist-head">
+        <h2>Movimientos</h2>
+        <div class="row">
+          <button class="icon-btn" id="h-eye" type="button" aria-label="Ocultar montos"><span class="material-icons-round">visibility</span></button>
+          <button class="btn btn-ghost btn-sm" id="h-csv" type="button"><span class="material-icons-round">download</span>Descargar CSV</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="pills" id="h-type" role="group" aria-label="Tipo de movimiento">
+          <button type="button" class="active" data-t="all">Todo</button>
+          <button type="button" data-t="purchase">Compras</button>
+          <button type="button" data-t="topup">Recargas</button>
+        </div>
+        <div class="input-icon">
+          <span class="material-icons-round">search</span>
+          <input class="input" id="h-q" type="search" autocomplete="off" placeholder="Buscar por código, producto o ID…" aria-label="Buscar movimientos">
+        </div>
+        <select class="select" id="h-prod" aria-label="Filtrar por producto" style="min-width:190px">
+          <option value="all">Todos los productos</option>
+          <option value="diamonds">Diamantes</option>
+          <option value="fragments">Fragmentos</option>
+          <option value="boxes">Cajas</option>
+        </select>
+      </div>
+
+      <div class="tx-list" id="h-list" style="margin-bottom:1rem"></div>
+      <div class="more-wrap" style="padding-bottom:clamp(2rem,6vw,4rem)"><button class="btn btn-ghost hidden" id="h-more" type="button">Ver más movimientos</button></div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/page-account.js"></script>
+</body>
+</html>

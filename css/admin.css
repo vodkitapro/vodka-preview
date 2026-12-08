@@ -1,0 +1,473 @@
+/* ==========================================================================
+   VODKA STORE · admin.css
+   Panel del equipo (admin.html). Reutiliza .stat, .tx, .pills, .filters, .kv,
+   .chip y los diálogos de base.css / account.css; aquí solo lo propio del panel.
+   ========================================================================== */
+
+.adm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* la columna nunca se ensancha más que la pantalla */
+  gap: 1.3rem;
+  padding-bottom: clamp(2rem, 6vw, 4rem);
+}
+.adm-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 3rem 1rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.adm-pane[hidden] {
+  display: none;
+}
+.adm-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+
+/* ---------- Pantallas de acceso (sin permiso / sin conexión) ---------- */
+.adm-gate {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  max-width: 520px;
+  margin: 1.5rem auto 0;
+  padding: clamp(1.6rem, 4vw, 2.4rem);
+  text-align: center;
+  border-radius: 28px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(var(--glow), 0.07), transparent 40%), var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.adm-gate .material-icons-round {
+  font-size: 46px;
+  color: var(--accent);
+}
+.adm-gate h2 {
+  font-size: 1.4rem;
+}
+.adm-gate p {
+  color: var(--text-2);
+}
+.adm-gate .row {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 0.4rem;
+}
+
+/* ---------- Barra superior: estado de la actualización ---------- */
+.adm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.adm-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.adm-sync i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent);
+}
+.adm-sync.err {
+  color: var(--danger);
+}
+.adm-sync.err i {
+  background: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 20%, transparent);
+}
+.adm-sync.busy i {
+  animation: admPulse 0.9s ease-in-out infinite;
+}
+@keyframes admPulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- Resumen ---------- */
+.adm-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  gap: 0.7rem;
+}
+.adm-kpis .stat .sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.adm-kpis .stat.warn {
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 10%, transparent), transparent), var(--surface);
+}
+.adm-kpis .stat.warn .material-icons-round {
+  color: var(--warn);
+}
+.adm-kpis .stat.danger {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 11%, transparent), transparent), var(--surface);
+}
+.adm-kpis .stat.danger .material-icons-round {
+  color: var(--danger);
+}
+
+/* ---------- Pestañas ---------- */
+.adm-tabs .pills {
+  width: fit-content;
+  max-width: 100%;
+}
+.adm-tabs .pills > button,
+.adm-tabs .pills > a {
+  cursor: pointer;
+}
+.pills .n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--danger);
+}
+.pills > .active .n {
+  background: rgba(4, 18, 46, 0.86);
+}
+.pills .n.zero {
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+.pills > .active .n.zero {
+  color: rgba(4, 18, 46, 0.7);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Cola "Por atender" ---------- */
+.adm-qhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.q-list {
+  display: grid;
+  gap: 0.8rem;
+}
+.q-card {
+  position: relative;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem 1.1rem 1.3rem;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 0.2s;
+}
+.q-card:hover {
+  border-color: var(--line-strong);
+}
+.q-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.q-card.warn::before {
+  background: var(--warn);
+}
+.q-card.danger::before {
+  background: var(--danger);
+}
+.q-head {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+.q-head .ico {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: var(--accent);
+  background: rgba(var(--glow), 0.12);
+}
+.q-card[data-type='topup'] .q-head .ico {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+.q-title {
+  min-width: 0;
+}
+.q-title b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+.q-title small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+.q-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.q-who span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.q-who .material-icons-round {
+  font-size: 18px;
+  color: var(--accent);
+}
+.q-who b {
+  color: var(--text);
+}
+.q-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.q-facts dt {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.q-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+.q-facts .num {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+.q-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.q-actions .grow {
+  flex: 1;
+}
+.q-card.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.q-card.is-busy::after {
+  content: '';
+  position: absolute;
+  right: 1.1rem;
+  top: 1.1rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--glow), 0.2);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Movimientos y clientes ---------- */
+.adm-filters {
+  margin-bottom: 0;
+}
+.adm-ctx {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: var(--text-2);
+}
+.adm-ctx .chip button {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.15rem;
+  color: inherit;
+}
+.adm-list .tx .a b {
+  white-space: nowrap;
+}
+.adm-list .tx.out .a b {
+  color: var(--text);
+}
+.adm-list .tx .ini {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.adm-count {
+  font-size: 0.86rem;
+  color: var(--text-3);
+}
+
+/* ---------- Diálogos ---------- */
+.rcpt {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+}
+.rcpt img {
+  display: block;
+  max-width: 100%;
+  max-height: min(56vh, 520px);
+  object-fit: contain;
+}
+.rcpt a {
+  display: block;
+  cursor: zoom-in;
+}
+.rcpt-msg {
+  padding: 1.2rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-3);
+}
+.rcpt-msg.err {
+  color: var(--danger);
+}
+.reason {
+  display: grid;
+  gap: 0.7rem;
+}
+.reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip-btn {
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  color: var(--accent-ink);
+  background: rgba(var(--glow), 0.1);
+  border: 1px solid rgba(var(--glow), 0.26);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.chip-btn:hover {
+  background: rgba(var(--glow), 0.2);
+  border-color: rgba(var(--glow), 0.5);
+}
+.reason .tiny {
+  text-align: right;
+  color: var(--text-3);
+}
+.modal-body .kv + .kv {
+  margin-top: 0.8rem;
+}
+/* Los botones de decisión quedan siempre a la vista, aunque el comprobante sea alto y haya que bajar */
+.adm-modal .modal-actions {
+  position: sticky;
+  bottom: -1.6rem; /* el padding de la tarjeta: así el borde de abajo queda pegado al borde visible */
+  z-index: 2;
+  margin: 0 -1.6rem -1.6rem;
+  padding: 1.3rem 1.6rem 1.6rem;
+  background: linear-gradient(180deg, transparent, var(--surface) 1.1rem);
+}
+.modal-body .kv .v .copy-btn {
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+@media (max-width: 560px) {
+  .q-head {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .q-head .ico {
+    width: 40px;
+    height: 40px;
+  }
+  .q-head .chip {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .q-actions .btn {
+    flex: 1 1 auto;
+  }
+  .adm .pills {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .adm .pills > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.5rem 0.55rem;
+    font-size: 0.84rem;
+  }
+  .adm-tabs .pills .material-icons-round {
+    display: none;
+  }
+}
+/* Celulares muy angostos (320 px): las pestañas siguen cabiendo sin desplazarse */
+@media (max-width: 360px) {
+  .adm .pills {
+    gap: 0.2rem;
+    padding: 0.25rem;
+  }
+  .adm .pills > * {
+    gap: 0.25rem;
+    padding: 0.45rem 0.4rem;
+    font-size: 0.78rem;
+  }
+  .adm .pills .n {
+    min-width: 20px;
+    height: 20px;
+  }
+}

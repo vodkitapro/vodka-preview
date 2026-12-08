@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Recargar saldo | Vodka</title>
+  <meta name="description" content="Recarga saldo en Vodka con Yape, Plin o Binance Pay y compra diamantes, fragmentos y cajas de Free Fire.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <link rel="stylesheet" href="css/account.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="recargar">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+      <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Recargar saldo</span></nav>
+        <h1>Recargar <span class="grad">saldo</span></h1>
+        <p class="lead">Elige el monto, paga con Yape, Plin o Binance Pay y sube tu comprobante. Tu saldo queda listo para comprar cuando quieras.</p>
+        <div class="acc-tabs" id="acc-tabs" style="margin-bottom:0"></div>
+      </header>
+
+      <div class="shop">
+        <div class="shop-main">
+          <!-- Paso 1: monto -->
+          <section class="step" id="step-amt" aria-labelledby="h-amt">
+            <div class="step-head">
+              <span class="step-n"><span>1</span></span>
+              <h2 id="h-amt">¿Cuánto quieres recargar?</h2>
+              <span class="chip"><span class="material-icons-round">savings</span>Mín. <span id="min-chip"></span></span>
+            </div>
+            <div class="step-body">
+              <div class="amt-field">
+                <span class="cur">S/</span>
+                <input class="input" id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Monto a recargar en soles">
+              </div>
+              <div class="chips-row" id="amt-chips" role="group" aria-label="Montos rápidos" style="margin-top:1rem"></div>
+              <div class="row wrap" style="justify-content:center;margin-top:1rem">
+                <span class="pts-note"><span class="material-icons-round">stars</span><span id="pts-note"></span></span>
+              </div>
+              <p class="field-msg center" id="amt-msg" role="status" aria-live="polite"></p>
+            </div>
+          </section>
+
+          <!-- Paso 2: método -->
+          <section class="step locked" id="step-method" aria-labelledby="h-method">
+            <div class="step-head">
+              <span class="step-n"><span>2</span></span>
+              <h2 id="h-method">Elige cómo pagar</h2>
+            </div>
+            <div class="lock-note"><span class="material-icons-round">lock</span>Indica un monto válido para ver los métodos de pago.</div>
+            <div class="step-body">
+              <div class="methods" id="methods" role="group" aria-label="Métodos de pago"></div>
+              <div class="pay-info" id="pay-info" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- Paso 3: comprobante -->
+          <section class="step locked" id="step-proof" aria-labelledby="h-proof">
+            <div class="step-head">
+              <span class="step-n"><span>3</span></span>
+              <h2 id="h-proof">Sube tu comprobante</h2>
+            </div>
+            <div class="lock-note"><span class="material-icons-round">lock</span>Elige un método de pago para continuar.</div>
+            <div class="step-body">
+              <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Subir captura del comprobante de pago">
+                <span class="material-icons-round">cloud_upload</span>
+                <b>Sube la captura de tu pago</b>
+                <small class="muted">Arrastra la imagen aquí o toca para elegirla · JPG, PNG o WebP · máx. 5 MB</small>
+              </div>
+              <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <div class="file-prev" id="file-prev">
+                <img alt="Vista previa del comprobante">
+                <div class="grow"><b></b><small class="muted"></small></div>
+                <button class="icon-btn" id="file-x" type="button" aria-label="Quitar archivo"><span class="material-icons-round">close</span></button>
+              </div>
+              <div class="field" style="margin-top:1rem">
+                <label for="op">N.º de operación <span class="muted">(opcional)</span></label>
+                <input class="input" id="op" maxlength="20" autocomplete="off" placeholder="Ej: 01234567">
+                <span class="hint">Nos ayuda a validar tu pago más rápido.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="summary" aria-label="Resumen de la recarga">
+          <div class="sum-card">
+            <h3><span class="material-icons-round">receipt_long</span>Resumen de la recarga</h3>
+            <div id="sum-lines"></div>
+            <div class="sum-total"><span>Recibes</span><b class="num" id="sum-total"></b></div>
+            <button class="btn btn-primary btn-lg btn-block" id="send" type="button"><span class="material-icons-round">send</span>Enviar comprobante</button>
+            <p class="field-msg center" id="send-hint" role="status" aria-live="polite"></p>
+            <div class="sum-trust">
+              <span><span class="material-icons-round">schedule</span>Validamos tu pago en pocos minutos</span>
+              <span><span class="material-icons-round">verified_user</span>Tu saldo es solo tuyo y no vence</span>
+              <span><span class="material-icons-round">support_agent</span>¿Dudas? Te ayudamos por WhatsApp</span>
+            </div>
+          </div>
+          <div class="bal-card" id="bal-card"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/page-account.js"></script>
+</body>
+</html>

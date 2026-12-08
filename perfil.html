@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi cuenta | Vodka</title>
+  <meta name="description" content="Tu saldo, tus puntos, tus datos y tus últimos movimientos en Vodka.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <link rel="stylesheet" href="css/account.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="perfil">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+      <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Mi cuenta</span></nav>
+        <div class="acc-head">
+          <div class="acc-avatar"><span id="acc-ini"></span></div>
+          <div>
+            <h1 id="acc-nick"></h1>
+            <p id="acc-sub"></p>
+          </div>
+        </div>
+        <div class="acc-tabs" id="acc-tabs"></div>
+      </header>
+
+      <div class="dash">
+        <div class="dash-col">
+          <section class="wallet-card" aria-label="Tu saldo">
+            <svg class="wc-gem" aria-hidden="true"><use href="#gem"/></svg>
+            <span class="lbl">Saldo disponible</span>
+            <div class="bal">
+              <b class="amt num" id="wc-bal"></b>
+              <button class="icon-btn" id="wc-eye" type="button" aria-label="Ocultar montos"><span class="material-icons-round">visibility</span></button>
+            </div>
+            <span class="pts"><span class="material-icons-round">stars</span><span><b class="num" id="wc-pts"></b> puntos</span></span>
+            <p class="tiny" style="margin-top:.7rem;color:rgba(255,255,255,.62)">Cada S/ 1 que recargas suma 10 puntos. Pronto podrás canjearlos por premios.</p>
+            <div class="actions">
+              <a class="btn btn-ice" href="recargar.html"><span class="material-icons-round">add_card</span>Recargar saldo</a>
+              <a class="btn btn-ghost" href="diamantes.html"><span class="material-icons-round">diamond</span>Comprar diamantes</a>
+            </div>
+          </section>
+
+          <div class="stat-grid" id="stats"></div>
+
+          <section class="panel">
+            <h2 class="panel-title"><span class="material-icons-round">insights</span>En qué gastas</h2>
+            <div class="spend" id="spend"></div>
+          </section>
+
+          <section class="panel">
+            <div class="row-between" style="margin-bottom:1rem">
+              <h2 class="panel-title" style="margin:0"><span class="material-icons-round">receipt_long</span>Últimos movimientos</h2>
+              <a class="btn btn-ghost btn-sm" href="historial.html">Ver todo</a>
+            </div>
+            <div class="tx-list" id="recent"></div>
+          </section>
+        </div>
+
+        <div class="dash-col">
+          <section class="panel">
+            <h2 class="panel-title"><span class="material-icons-round">badge</span>Mis datos</h2>
+            <form id="profile-form" novalidate>
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="p-nick">Nombre de usuario</label>
+                  <input class="input" id="p-nick" maxlength="16" autocomplete="nickname">
+                  <span class="field-error"></span>
+                </div>
+                <div class="field full">
+                  <label for="p-email">Correo electrónico</label>
+                  <input class="input" id="p-email" type="email" readonly>
+                </div>
+                <div class="field full">
+                  <label for="p-phone">WhatsApp</label>
+                  <div class="phone-row">
+                    <select class="select" id="p-cc" aria-label="Código de país"></select>
+                    <input class="input" id="p-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="987654321">
+                  </div>
+                  <span class="field-error"></span>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit" style="margin-top:1.1rem"><span class="material-icons-round">save</span>Guardar cambios</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel-title"><span class="material-icons-round">sports_esports</span>Mi ID de Free Fire</h2>
+            <div id="ff-box"></div>
+          </section>
+
+          <section class="panel">
+            <h2 class="panel-title"><span class="material-icons-round">tune</span>Preferencias y seguridad</h2>
+            <div class="set-row">
+              <div><b>Ocultar montos</b><small>Difumina tu saldo y tus movimientos</small></div>
+              <label class="switch"><input type="checkbox" id="mask-sw" aria-label="Ocultar montos"></label>
+            </div>
+            <div class="set-row">
+              <div><b>Tema</b><small>Oscuro o claro</small></div>
+              <button class="btn btn-ghost btn-sm" type="button" data-action="theme"><span class="material-icons-round" data-theme-icon>light_mode</span>Cambiar</button>
+            </div>
+            <div class="set-row">
+              <div><b>Contraseña</b><small>Actualízala cuando quieras</small></div>
+              <button class="btn btn-ghost btn-sm" type="button" id="pw-toggle">Cambiar</button>
+            </div>
+            <form class="auth-form hidden" id="pw-form" novalidate style="padding:.4rem 0 .9rem">
+              <div class="field">
+                <label for="pw0">Contraseña actual</label>
+                <input class="input" id="pw0" type="password" autocomplete="current-password" placeholder="Tu contraseña de ahora">
+                <span class="field-error"></span>
+              </div>
+              <div class="field">
+                <label for="pw1">Nueva contraseña</label>
+                <input class="input" id="pw1" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+                <span class="field-error"></span>
+              </div>
+              <div class="field">
+                <label for="pw2">Repite la nueva contraseña</label>
+                <input class="input" id="pw2" type="password" autocomplete="new-password" placeholder="Repite la contraseña">
+                <span class="field-error"></span>
+              </div>
+              <button class="btn btn-ice btn-block" type="submit">Actualizar contraseña</button>
+            </form>
+            <div class="set-row">
+              <div><b>Sesión</b><small>Cierra sesión en este dispositivo</small></div>
+              <button class="btn btn-danger btn-sm" type="button" data-action="logout"><span class="material-icons-round">logout</span>Salir</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/page-account.js"></script>
+</body>
+</html>

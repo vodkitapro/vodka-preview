@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Comprar fragmentos de Free Fire | Vodka</title>
+  <meta name="description" content="Compra fragmentos de Free Fire con la cantidad que quieras. Solo con tu ID, pago con saldo y entrega en minutos.">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vodka">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:title" content="Comprar fragmentos de Free Fire | Vodka">
+  <meta property="og:description" content="Compra fragmentos de Free Fire con la cantidad que quieras. Solo con tu ID, pago con saldo y entrega en minutos.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="fragments">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+        <nav class="crumbs" aria-label="Ruta">
+          <a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Fragmentos</span>
+        </nav>
+        <div class="head-row">
+          <div>
+            <h1>Fragmentos de <span class="grad">Free Fire</span></h1>
+            <p class="lead">Fragmentos universales para mejorar tus armas. Elige la cantidad exacta que necesitas.</p>
+          </div>
+          <nav class="pills" aria-label="Categorías">
+            <a href="diamantes.html"><span class="material-icons-round">diamond</span>Diamantes</a>
+            <a href="fragmentos.html" class="active" aria-current="page"><span class="material-icons-round">auto_awesome</span>Fragmentos</a>
+            <a href="cajas.html"><span class="material-icons-round">inventory_2</span>Cajas</a>
+          </nav>
+        </div>
+        <div class="trust-row">
+          <span class="chip"><span class="material-icons-round">bolt</span>Entrega en minutos</span>
+          <span class="chip"><span class="material-icons-round">verified_user</span>Solo tu ID</span>
+          <span class="chip"><span class="material-icons-round">tune</span>Tú eliges la cantidad</span>
+        </div>
+      </header>
+
+      <div class="shop">
+        <div class="shop-main">
+          <!-- Paso 1: ID de jugador -->
+          <section class="step" id="step-id" aria-labelledby="h-id">
+            <div class="step-head">
+              <span class="step-n"><span>1</span></span>
+              <h2 id="h-id">Tu ID de jugador</h2>
+              <span class="chip"><span class="material-icons-round">sports_esports</span>Free Fire</span>
+            </div>
+            <div class="step-body">
+              <form class="id-form" id="id-form" novalidate>
+                <div class="input-icon">
+                  <span class="material-icons-round">badge</span>
+                  <input class="input" id="ff-id" name="ff-id" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Ej: 123456789" aria-label="ID de jugador de Free Fire">
+                </div>
+                <button class="btn btn-ice" id="id-btn" type="submit"><span class="material-icons-round">search</span>Verificar ID</button>
+              </form>
+              <p class="field-msg" id="id-msg" role="status" aria-live="polite"></p>
+              <div class="acct" id="acct">
+                <div class="acct-av"></div>
+                <div class="acct-info">
+                  <h3><span class="material-icons-round">verified</span><span id="acct-nick"></span><span class="demo-tag">Ejemplo</span></h3>
+                  <div class="acct-meta" id="acct-meta"></div>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="change-id" type="button">Cambiar</button>
+              </div>
+              <div class="warn-note">
+                <span class="material-icons-round">info</span>
+                <span>¿Dónde veo mi ID? En Free Fire toca tu foto de perfil (arriba a la izquierda) y copia el número bajo tu nick. Revisa que el nick sea el tuyo: las entregas no se pueden revertir.</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Paso 2: producto -->
+          <section class="step locked" id="step-prod" aria-labelledby="h-prod">
+            <div class="step-head">
+              <span class="step-n"><span>2</span></span>
+              <h2 id="h-prod">¿Cuántos fragmentos quieres?</h2>
+              <span class="chip">Cantidad libre</span>
+            </div>
+            <div class="lock-note"><span class="material-icons-round">lock</span>Verifica tu ID para elegir la cantidad.</div>
+            <div class="step-body" id="prod-body"></div>
+          </section>
+        </div>
+
+        <!-- Resumen -->
+        <aside class="summary" aria-label="Resumen del pedido">
+          <div class="sum-card">
+            <h3><span class="material-icons-round">receipt_long</span>Resumen del pedido</h3>
+            <div id="sum-lines"></div>
+            <div class="coupon">
+              <input class="input" id="coupon" type="text" placeholder="Cupón de descuento" autocomplete="off" maxlength="20" aria-label="Cupón de descuento">
+              <button class="btn btn-ghost" id="coupon-btn" type="button">Aplicar</button>
+            </div>
+            <p class="field-msg" id="coupon-msg" role="status" aria-live="polite"></p>
+            <div class="sum-total"><span>Total</span><b class="num" id="sum-total"></b></div>
+            <p class="tiny center hidden" id="sum-note" style="margin:-.5rem 0 .8rem"></p>
+            <button class="btn btn-primary btn-lg btn-block" id="buy" type="button"><span class="material-icons-round">shopping_bag</span>Comprar ahora</button>
+            <p class="field-msg center" id="buy-hint" role="status" aria-live="polite"></p>
+            <div class="sum-trust">
+              <span><span class="material-icons-round">bolt</span>Entrega en minutos tras el pago</span>
+              <span><span class="material-icons-round">verified_user</span>Solo necesitamos tu ID, nunca tu contraseña</span>
+              <span><span class="material-icons-round">receipt_long</span>Comprobante y código en tu historial</span>
+            </div>
+          </div>
+          <div class="bal-card" id="bal-card"></div>
+        </aside>
+      </div>
+    </div>
+
+    <section class="section tight">
+      <div class="container">
+        <div class="sec-row reveal"><div><h2>También te puede interesar</h2></div></div>
+        <div class="mini-cats reveal" id="more-cats"></div>
+      </div>
+    </section>
+
+    <section class="section tight" style="padding-bottom:clamp(3rem,7vw,5rem)">
+      <div class="container" style="max-width:860px">
+        <div class="sec-head reveal" style="margin-bottom:1.6rem">
+          <span class="eyebrow"><span class="material-icons-round">help</span>Antes de comprar</span>
+          <h2>Preguntas frecuentes</h2>
+        </div>
+        <div class="faq reveal" id="cat-faq"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra de compra (móvil) -->
+  <div class="buybar" id="buybar" inert>
+    <div><small id="bb-label">Total</small><b class="num" id="bb-total"></b></div>
+    <button class="btn btn-primary" id="bb-buy" type="button">Comprar<span class="material-icons-round">arrow_forward</span></button>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/page-catalog.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel del equipo | Vodka</title>
+  <meta name="description" content="Panel interno del equipo de Vodka: revisión de recargas, entrega de pedidos y consulta de clientes.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#060a1f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Permanent+Marker&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <link rel="stylesheet" href="css/account.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('vodka:theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body data-page="admin">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div id="app-header"></div>
+
+  <main id="main">
+    <div class="container">
+      <header class="page-head">
+        <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Panel del equipo</span></nav>
+        <h1>Panel del <span class="grad">equipo</span></h1>
+        <p class="lead">Revisa las recargas con su comprobante, entrega los pedidos y consulta a tus clientes. Lo que apruebes aquí se refleja al instante en la cuenta de cada persona.</p>
+      </header>
+
+      <!-- El contenido lo dibuja js/page-admin.js solo después de confirmar con el servidor que la persona es del equipo -->
+      <div class="adm" id="adm">
+        <div class="adm-loading"><span class="spinner"></span><span>Verificando tu acceso…</span></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/backend.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/page-admin.js"></script>
+</body>
+</html>

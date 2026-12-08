@@ -1,0 +1,10 @@
+Librerías de terceros incluidas tal cual (sin modificar), para que el sitio no dependa de un CDN.
+
+supabase.js
+  Paquete : @supabase/supabase-js 2.120.0 (licencia MIT, ver supabase-js.LICENSE)
+  Origen  : https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz  ->  dist/umd/supabase.js
+  SHA-256 : 41d8bb734a812c41b876a55beb410fe817b5f3910effa2c0cae5199efdd1e474
+  Expone  : window.supabase.createClient(...)
+
+Para actualizar: descargar la nueva versión con `npm pack @supabase/supabase-js@<versión>`, reemplazar supabase.js
+y volver a anotar la versión y el SHA-256 aquí.
