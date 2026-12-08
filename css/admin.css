@@ -347,6 +347,155 @@
   color: var(--text-3);
 }
 
+/* ---------- Precios ---------- */
+.pr-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+.pr-intro .material-icons-round {
+  flex: none;
+  font-size: 22px;
+  color: var(--accent);
+}
+.pr-intro p {
+  margin: 0;
+}
+.pr-group {
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+}
+.pr-group > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+.pr-group > h2 .material-icons-round {
+  color: var(--accent);
+}
+.pr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 0.8rem;
+}
+.pr-row {
+  position: relative;
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1rem 1.1rem 1.05rem;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.pr-row:hover {
+  border-color: var(--line-strong);
+}
+.pr-row.dirty {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--glow), 0.12);
+}
+.pr-row.off .pr-head,
+.pr-row.off .pr-fields {
+  opacity: 0.6;
+}
+.pr-row.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.pr-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+}
+.pr-head .ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: rgba(var(--glow), 0.12);
+}
+.pr-name {
+  min-width: 0;
+}
+.pr-name b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.pr-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--text-3);
+}
+.pr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.pr-fields.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pr-fields .field {
+  /* si una etiqueta pasa a dos líneas (pantallas muy angostas), los campos siguen alineados por abajo */
+  align-content: end;
+}
+.pr-fields .input {
+  min-height: 46px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.pr-fields .input::placeholder {
+  font-family: var(--font-body, inherit);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.pr-msg {
+  min-height: 1.1rem;
+  margin: -0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+.pr-msg.err {
+  color: var(--danger);
+}
+.pr-msg.warn {
+  color: var(--warn);
+}
+.pr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+}
+.pr-foot .btn[disabled] {
+  opacity: 0.45;
+}
+
 /* ---------- Diálogos ---------- */
 .rcpt {
   display: grid;
@@ -453,6 +602,17 @@
   }
   .adm-tabs .pills .material-icons-round {
     display: none;
+  }
+}
+/* Cuatro pestañas no caben en una fila en un celular: se acomodan 2 × 2 */
+@media (max-width: 520px) {
+  .adm-tabs .pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 24px;
+  }
+  .adm-tabs .pills > * {
+    justify-content: center;
   }
 }
 /* Celulares muy angostos (320 px): las pestañas siguen cabiendo sin desplazarse */

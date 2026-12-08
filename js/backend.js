@@ -403,6 +403,76 @@
     },
   });
 
+  /* ------------------------------------------------------ catálogo (precios vigentes)
+     Los precios y los límites de compra viven en la tabla catalog_items y el equipo los cambia desde el
+     panel (admin.html → «Precios»). Aquí se leen (es público) y se aplican sobre V.data, que trae los
+     mismos valores como respaldo para la primera visita y para cuando no hay conexión. Igual que el saldo,
+     la última lectura se guarda en el navegador (`vodka:catalog`): cada página arranca al instante con los
+     últimos precios que se conocían y los confirma con el servidor; si algo cambió, avisa con el evento
+     `vodka:catalog` para que la pantalla se vuelva a dibujar. Esto solo decide lo que se MUESTRA: lo que se
+     cobra lo calcula siempre el servidor con esta misma tabla (create_purchase). */
+  const D = V.data;
+  const FULL = { diamonds: D.diamonds.slice(), cards: D.cards.slice() }; // todo lo de js/data.js (para volver a mostrar lo que se reactive)
+  const CHIPS = { fragments: D.fragments.chips.slice(), boxes: D.boxes.chips.slice() };
+  let catSig = '';
+  let catAt = 0;
+
+  /* Aplica las filas del catálogo sobre V.data. true si algo cambió respecto a lo ya aplicado. */
+  function applyCatalog(rows) {
+    if (!Array.isArray(rows) || !rows.length) return false;
+    if (!rows.every((r) => r && typeof r.id === 'string' && Number(r.price_pen) > 0)) return false; // copia dañada: se ignora
+    const list = rows.slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+    const sig = JSON.stringify(list);
+    if (sig === catSig) return false;
+    catSig = sig;
+    const by = new Map(list.map((r) => [r.id, r]));
+    ['diamonds', 'cards'].forEach((k) => {
+      /* lo desactivado no llega (el servidor solo entrega lo activo) y deja de mostrarse */
+      const keep = FULL[k].filter((p) => by.has(p.id));
+      keep.forEach((p) => {
+        const r = by.get(p.id);
+        p.price = Number(r.price_pen);
+        if (r.old_pen != null && Number(r.old_pen) > p.price) p.old = Number(r.old_pen);
+        else delete p.old;
+      });
+      D[k].splice(0, D[k].length, ...keep);
+    });
+    ['fragments', 'boxes'].forEach((k) => {
+      const r = by.get(k);
+      const c = D[k];
+      if (!r) return;
+      c.unit = Number(r.price_pen);
+      if (r.min_qty > 0 && r.max_qty >= r.min_qty && r.step_qty > 0) {
+        c.min = r.min_qty;
+        c.max = r.max_qty;
+        c.step = r.step_qty;
+        c.chips = CHIPS[k].filter((q) => q >= c.min && q <= c.max && q % c.step === 0);
+        c.def = V.clamp(Math.round(c.def / c.step) * c.step, c.min, c.max);
+      }
+    });
+    return true;
+  }
+
+  async function refreshCatalog() {
+    catAt = Date.now();
+    try {
+      const { data, error } = await sb.from('catalog_items').select('id,kind,mode,price_pen,old_pen,min_qty,max_qty,step_qty').eq('active', true);
+      if (error || !Array.isArray(data) || !data.length) return false;
+      store.set('catalog', data);
+      if (applyCatalog(data)) V.ready(() => emit('vodka:catalog')); // cuando las pantallas ya registraron sus escuchas
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  V.catalog = {
+    refresh: refreshCatalog,
+    /* La ficha de js/data.js de un paquete (nombre, bono, imagen…) aunque esté oculto; el panel la usa */
+    info: (id) => FULL.diamonds.concat(FULL.cards).find((p) => p.id === id) || null,
+  };
+  applyCatalog(store.get('catalog', null)); // al instante, con lo último que se supo
+  refreshCatalog(); // y se confirma con el servidor
+
   /* ------------------------------------------------------------ arranque y avisos */
   sb.auth.onAuthStateChange((event, session) => {
     const had = !!cur;
@@ -451,6 +521,7 @@
   /* Al volver a la pestaña, y mientras haya algo pendiente, se actualiza el saldo y el historial */
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastSync > 15000) sync();
+    if (document.visibilityState === 'visible' && Date.now() - catAt > 60000) refreshCatalog(); // por si el equipo cambió precios
   });
   setInterval(() => {
     const w = wallet._get();

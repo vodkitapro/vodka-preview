@@ -1,11 +1,13 @@
 /* ==========================================================================
    VODKA STORE · page-admin.js
    Panel del equipo (admin.html): revisar recargas con su comprobante, entregar o
-   rechazar pedidos, ver todos los movimientos y consultar clientes.
+   rechazar pedidos, ver todos los movimientos, consultar clientes y cambiar los
+   precios de la tienda.
 
    Seguridad: esta pantalla es solo comodidad. Quien decide es el servidor:
    · is_admin() y las funciones admin_stats / admin_review_topup /
-     admin_set_purchase_status exigen que la cuenta esté en la tabla `admins`.
+     admin_set_purchase_status / admin_update_catalog_item exigen que la cuenta
+     esté en la tabla `admins`.
    · Las políticas RLS dejan leer movimientos, perfiles y comprobantes ajenos
      únicamente al equipo. Una persona normal solo ve lo suyo, aunque abra esta URL.
    Para dar acceso a alguien: supabase/LEEME.md (insert into public.admins …).
@@ -37,6 +39,7 @@
     ['atender', 'inbox', 'Por atender'],
     ['movimientos', 'receipt_long', 'Movimientos'],
     ['clientes', 'group', 'Clientes'],
+    ['precios', 'sell', 'Precios'],
   ];
   const REASONS = {
     topup: [
@@ -58,6 +61,8 @@
     already_reviewed: 'Otra persona del equipo ya lo revisó. Actualizamos la lista.',
     bad_status: 'Estado no válido.',
     note_required: 'Escribe el motivo para poder rechazar.',
+    bad_price: 'El precio tiene que estar entre S/ 0.01 y S/ 100,000.',
+    bad_old: 'El precio de antes (tachado) tiene que ser mayor que el precio. Si no hay descuento, déjalo vacío.',
     network: 'Sin conexión. Revisa tu internet e inténtalo otra vez.',
     error: 'No se pudo completar la acción. Inténtalo otra vez.',
   };
@@ -82,6 +87,7 @@
     names: new Map(), // id de quien revisó -> nick
     mv: { type: 'all', status: 'all', q: '', uid: '', uname: '', page: 0, list: [], more: false, loading: false, err: '', init: false, tok: 0 },
     cu: { q: '', page: 0, list: [], more: false, loading: false, err: '', init: false, tok: 0 },
+    pr: { rows: [], loading: false, err: '', init: false, saving: new Set() }, // precios del catálogo
     sig: { q: '', t: '' },
   };
 
@@ -122,7 +128,7 @@
 
   /* --------------------------------------------------------------------- datos */
   const sb = V.sb;
-  const KNOWN = ['forbidden', 'not_found', 'already_reviewed', 'bad_status', 'note_required'];
+  const KNOWN = ['forbidden', 'not_found', 'already_reviewed', 'bad_status', 'note_required', 'bad_price', 'bad_old'];
   const fail = (err) => {
     const m = String((err && err.message) || '');
     if (KNOWN.includes(m)) return { ok: false, reason: m };
@@ -265,6 +271,42 @@
     paintClients();
   }
 
+  /* Productos con su precio vigente (el equipo ve también los ocultos) */
+  const mapPrice = (r) => ({
+    id: r.id,
+    kind: r.kind,
+    mode: r.mode,
+    label: r.label,
+    qty: r.quantity,
+    price: Number(r.price_pen),
+    old: r.old_pen == null ? null : Number(r.old_pen),
+    min: r.min_qty,
+    max: r.max_qty,
+    step: r.step_qty,
+    active: !!r.active,
+    sort: Number(r.sort) || 0,
+    ts: r.updated_at ? Date.parse(r.updated_at) : 0,
+  });
+  async function loadPrices() {
+    const p = S.pr;
+    p.init = true;
+    p.loading = true;
+    p.err = '';
+    paintPrices();
+    const r = await run(
+      sb
+        .from('catalog_items')
+        .select('id,kind,mode,label,quantity,price_pen,old_pen,min_qty,max_qty,step_qty,active,sort,updated_at')
+        .order('sort', { ascending: true })
+        .order('id', { ascending: true })
+    );
+    p.loading = false;
+    if (r.ok) p.rows = r.data.map(mapPrice);
+    else if (p.rows.length) ui.toast('No se pudieron actualizar los precios. Revisa tu conexión.', 'err'); // se sigue viendo lo ya cargado
+    else p.err = r.reason;
+    paintPrices();
+  }
+
   /* Quién revisó un movimiento (se pregunta una sola vez por persona) */
   async function reviewerName(id) {
     if (!id) return 'Equipo';
@@ -280,6 +322,8 @@
     /* Si se vuelve a dibujar todo (p. ej. tras "Reintentar") se parte de filtros limpios */
     Object.assign(S.mv, { type: 'all', status: 'all', q: '', uid: '', uname: '', page: 0, list: [], more: false, loading: false, err: '', init: false });
     Object.assign(S.cu, { q: '', page: 0, list: [], more: false, loading: false, err: '', init: false });
+    Object.assign(S.pr, { rows: [], loading: false, err: '', init: false });
+    S.pr.saving.clear();
     S.sig = { q: '', t: '' };
     root.innerHTML = `
       <div class="adm-bar">
@@ -323,7 +367,9 @@
         </div>
         <div class="tx-list adm-list" id="cu-list"></div>
         <div class="more-wrap"><button class="btn btn-ghost hidden" id="cu-more" type="button" data-act="more-cu">Ver más clientes</button></div>
-      </section>`;
+      </section>
+
+      <section class="adm-pane" id="pane-precios" aria-label="Precios" hidden></section>`;
 
     $('#mv-type').addEventListener('click', (e) => {
       const b = e.target.closest('[data-t]');
@@ -530,6 +576,175 @@
     const more = $('#cu-more');
     more.classList.toggle('hidden', !c.more);
     more.disabled = c.loading;
+  }
+
+  /* --- precios --- */
+  const KIND_ORDER = ['diamonds', 'fragments', 'boxes', 'cards'];
+  /* "2,80" · "2.8" · "S/ 3" → número · "" → null (vacío) · cualquier otra cosa → NaN */
+  const parseMoney = (s) => {
+    const t = String(s || '').trim().replace(/^S\/\s*/i, '');
+    if (!t) return null;
+    return /^\d{1,6}([.,]\d{1,2})?$/.test(t) ? Number(t.replace(',', '.')) : NaN;
+  };
+  const f2 = (n) => (n == null ? '' : Number(n).toFixed(2));
+
+  /* Nombre del producto: la ficha de js/data.js (cantidad + bono, nombre de la tarjeta…) o, si no está, la de la base */
+  function prName(r) {
+    const i = V.catalog && V.catalog.info ? V.catalog.info(r.id) : null;
+    if (r.kind === 'diamonds' && i) return [`${num(i.base + i.bonus)} Diamantes`, `${num(i.base)} + ${num(i.bonus)} extra`];
+    if (r.kind === 'cards' && i) return [i.name, i.tag];
+    if (r.mode === 'unit') return [r.label, `Precio por unidad · mín. ${num(r.min)} · máx. ${num(r.max)} · de ${num(r.step)} en ${num(r.step)}`];
+    return [r.qty ? `${num(r.qty)} ${r.label}` : r.label, ''];
+  }
+  function prRow(r) {
+    const [name, sub] = prName(r);
+    const unit = r.mode === 'unit';
+    const id = esc(r.id);
+    return `<article class="pr-row${r.active ? '' : ' off'}" data-id="${id}">
+      <header class="pr-head">
+        <span class="ico"><span class="material-icons-round">${(PROD[r.kind] || PROD.diamonds).icon}</span></span>
+        <div class="pr-name"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+        <span class="pr-tag" data-tag></span>
+      </header>
+      <div class="pr-fields${unit ? ' one' : ''}">
+        <div class="field">
+          <label for="pr-${id}-p">${unit ? 'Precio por unidad (S/)' : 'Precio (S/)'}</label>
+          <input class="input" id="pr-${id}-p" data-f="price" type="text" inputmode="decimal" autocomplete="off" maxlength="9" value="${f2(r.price)}">
+        </div>
+        ${
+          unit
+            ? ''
+            : `<div class="field">
+          <label for="pr-${id}-o">Antes, tachado (S/)</label>
+          <input class="input" id="pr-${id}-o" data-f="old" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="Sin descuento" value="${f2(r.old)}">
+        </div>`
+        }
+      </div>
+      <p class="field-msg pr-msg" data-msg role="status" aria-live="polite"></p>
+      <footer class="pr-foot">
+        <label class="switch"><input type="checkbox" data-f="active"${r.active ? ' checked' : ''}><span>Visible en la tienda</span></label>
+        <button class="btn btn-primary btn-sm" type="button" data-act="save-price" data-id="${id}" aria-label="Guardar ${esc(name)}" disabled><span class="material-icons-round">check</span>Guardar</button>
+      </footer>
+    </article>`;
+  }
+
+  /* Lo que hay escrito en un producto, ya validado igual que lo valida el servidor */
+  function prRead(el) {
+    const row = S.pr.rows.find((x) => x.id === el.dataset.id);
+    const oi = $('[data-f="old"]', el);
+    const price = parseMoney($('[data-f="price"]', el).value);
+    const o = oi ? parseMoney(oi.value) : null;
+    const old = o === 0 ? null : o; // 0 = sin precio de antes
+    const active = $('[data-f="active"]', el).checked;
+    let errP = '';
+    let errO = '';
+    if (price === null || Number.isNaN(price) || price < 0.01 || price > 100000) errP = 'Escribe un precio entre S/ 0.01 y S/ 100,000, con hasta 2 decimales.';
+    else if (Number.isNaN(old)) errO = 'Escribe un monto válido o deja el campo vacío.';
+    else if (old !== null && old <= price) errO = 'El precio de antes tiene que ser mayor que el precio. Si no hay descuento, déjalo vacío.';
+    const dirty = !!row && (price !== row.price || old !== row.old || active !== row.active);
+    return { row, price, old, active, errP, errO, dirty };
+  }
+  /* Marca lo que no es válido, calcula el descuento y activa «Guardar» solo si hay algo que guardar */
+  function prSync(el) {
+    const d = prRead(el);
+    const busy = S.pr.saving.has(el.dataset.id);
+    const bad = !!(d.errP || d.errO);
+    const oi = $('[data-f="old"]', el);
+    $('[data-f="price"]', el).classList.toggle('invalid', !!d.errP);
+    if (oi) oi.classList.toggle('invalid', !!d.errO);
+    const msg = $('[data-msg]', el);
+    msg.textContent = d.errP || d.errO || (d.dirty ? 'Cambios sin guardar.' : d.row && d.row.ts ? `Cambiado ${ago(d.row.ts)}` : '');
+    msg.className = 'field-msg pr-msg' + (bad ? ' err' : d.dirty ? ' warn' : '');
+    el.classList.toggle('dirty', d.dirty);
+    el.classList.toggle('off', !d.active);
+    el.classList.toggle('is-busy', busy);
+    $$('input', el).forEach((i) => (i.disabled = busy));
+    $('[data-act="save-price"]', el).disabled = busy || bad || !d.dirty;
+    const pct = d.old && !bad ? Math.round((1 - d.price / d.old) * 100) : 0;
+    $('[data-tag]', el).innerHTML = !d.active ? '<span class="chip warn">Oculto</span>' : pct ? `<span class="chip ok">−${pct} %</span>` : '';
+  }
+  function paintPrices() {
+    const box = $('#pane-precios');
+    if (!box) return;
+    const p = S.pr;
+    if (!p.rows.length) {
+      box.innerHTML = p.loading
+        ? spin('Cargando precios…')
+        : p.err
+          ? empty('cloud_off', 'No se pudieron cargar los precios', ERR[p.err] || ERR.error) + '<div class="more-wrap"><button class="btn btn-ghost" type="button" data-act="retry-pr">Reintentar</button></div>'
+          : empty('sell', 'Aún no hay productos', 'Corre las partes 1 a 6 de supabase/ para crear el catálogo.');
+      return;
+    }
+    /* Si se vuelve a dibujar (p. ej. al actualizar), lo que se estaba escribiendo sin guardar se conserva */
+    const keep = new Map();
+    $$('.pr-row.dirty', box).forEach((el) => {
+      const oi = $('[data-f="old"]', el);
+      keep.set(el.dataset.id, { price: $('[data-f="price"]', el).value, old: oi ? oi.value : null, active: $('[data-f="active"]', el).checked });
+    });
+    const groups = KIND_ORDER.map((k) => {
+      const rows = p.rows.filter((r) => r.kind === k).sort((a, b) => a.sort - b.sort);
+      if (!rows.length) return '';
+      return `<section class="pr-group" aria-label="${esc(PROD[k].name)}">
+        <h2><span class="material-icons-round">${PROD[k].icon}</span>${esc(PROD[k].name)}</h2>
+        <div class="pr-list">${rows.map(prRow).join('')}</div>
+      </section>`;
+    }).join('');
+    box.innerHTML = `<div class="pr-intro"><span class="material-icons-round">info</span><p>Lo que pongas aquí es lo que cobra la tienda, <b>desde que guardas</b>. «Antes» es el precio tachado que muestra el descuento (vacío = sin descuento). Un producto oculto no se ve ni se puede comprar. Cada cambio queda registrado.</p></div>${groups}`;
+    $$('.pr-row', box).forEach((el) => {
+      const k = keep.get(el.dataset.id);
+      if (k) {
+        $('[data-f="price"]', el).value = k.price;
+        const oi = $('[data-f="old"]', el);
+        if (oi && k.old != null) oi.value = k.old;
+        $('[data-f="active"]', el).checked = k.active;
+      }
+      prSync(el);
+    });
+  }
+
+  /* Guarda un producto. Si el cambio es muy grande se pide confirmar (un «2.80» escrito como «28.00» se nota). */
+  async function savePrice(id) {
+    const el = $(`.pr-row[data-id="${id}"]`);
+    if (!el || S.pr.saving.has(id)) return;
+    const d = prRead(el);
+    if (!d.row || !d.dirty || d.errP || d.errO) return prSync(el);
+    const [name] = prName(d.row);
+    const cur = d.row.price;
+    const jump = cur > 0 ? Math.abs(d.price - cur) / cur : 0;
+    if (jump > 0.5) {
+      const ok = await ui.dialog({
+        icon: 'warning',
+        tone: 'warn',
+        title: '¿Cambiar el precio tanto?',
+        sub: `<b>${esc(name)}</b> pasa de ${pen(cur)} a ${pen(d.price)} (${d.price > cur ? '+' : '−'}${Math.round(jump * 100)} %). Desde que guardes, así se cobra.`,
+        cls: 'adm-modal',
+        actions: [
+          { label: 'Revisar', kind: 'ghost', value: false },
+          { label: 'Sí, guardar', kind: 'primary', icon: 'check', value: true },
+        ],
+      });
+      if (!ok) return;
+    }
+    S.pr.saving.add(id);
+    prSync($(`.pr-row[data-id="${id}"]`) || el);
+    const r = await rpc('admin_update_catalog_item', { p_id: id, p_price: d.price, p_old: d.old, p_active: d.active });
+    S.pr.saving.delete(id);
+    const now = $(`.pr-row[data-id="${id}"]`); // por si la lista se volvió a dibujar mientras tanto
+    if (!r.ok) {
+      ui.toast(ERR[r.reason] || ERR.error, 'err');
+      if (r.reason === 'forbidden') return lost();
+      if (now) prSync(now);
+      return;
+    }
+    const i = S.pr.rows.findIndex((x) => x.id === id);
+    if (i >= 0 && r.data) S.pr.rows[i] = mapPrice(r.data);
+    if (now && i >= 0) {
+      now.outerHTML = prRow(S.pr.rows[i]);
+      const fresh = $(`.pr-row[data-id="${id}"]`);
+      if (fresh) prSync(fresh);
+    }
+    ui.toast(`${name}: ${d.active ? 'ahora ' + pen(d.price) : 'oculto de la tienda'}`, 'ok');
+    if (V.catalog) V.catalog.refresh(); // esta misma pestaña también ve el precio nuevo
   }
 
   /* ------------------------------------------------------------------ diálogos */
@@ -780,6 +995,7 @@
     if (manual === true) {
       if (S.tab === 'movimientos') loadMoves(true);
       else if (S.tab === 'clientes') loadClients(true);
+      else if (S.tab === 'precios') loadPrices();
     }
     if (again) {
       const repeat = again;
@@ -804,6 +1020,7 @@
     if (!quiet) history.replaceState(null, '', '#' + k);
     if (k === 'movimientos' && !S.mv.init) loadMoves(true);
     if (k === 'clientes' && !S.cu.init) loadClients(true);
+    if (k === 'precios' && !S.pr.init) loadPrices();
   }
 
   /* ------------------------------------------------------------------- acceso */
@@ -879,6 +1096,8 @@
     const id = b.dataset.id;
     if (act === 'refresh') refreshAll(true);
     else if (act === 'retry') start();
+    else if (act === 'retry-pr') loadPrices();
+    else if (act === 'save-price') savePrice(id);
     else if (act === 'more-mv') {
       S.mv.page++;
       loadMoves(false);
@@ -899,6 +1118,19 @@
       else if (act === 'deliver') confirmDeliver(tx);
       else if (act === 'reject') askReject(tx);
     }
+  });
+
+  /* Precios: al escribir se valida al momento; con Enter se guarda */
+  const prEdit = (e) => {
+    const el = e.target.closest && e.target.closest('.pr-row');
+    if (el && e.target.matches('[data-f]')) prSync(el);
+  };
+  root.addEventListener('input', prEdit);
+  root.addEventListener('change', prEdit);
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('.pr-row input[type="text"]')) return;
+    e.preventDefault();
+    savePrice(e.target.closest('.pr-row').dataset.id);
   });
 
   window.addEventListener('hashchange', () => {

@@ -9,13 +9,37 @@
   const CFG = V.config;
   const { $, $$, esc, num, ui } = V;
 
-  /* Paquetes destacados */
+  /* Paquetes destacados. Se dibujan con los precios vigentes (V.data) y se vuelven a dibujar si el equipo los cambia. */
   const grid = $('#home-packs');
-  DATA.diamonds.forEach((p, i) => {
-    grid.insertAdjacentHTML('beforeend', V.shop.packHTML(p, { href: `diamantes.html?pack=${p.id}`, cta: 'Comprar' }));
-    const n = grid.lastElementChild;
-    n.classList.add('reveal');
-    n.style.setProperty('--d', (i % 4) * 0.07 + 's');
+  function paintPacks(again) {
+    grid.innerHTML = '';
+    DATA.diamonds.forEach((p, i) => {
+      grid.insertAdjacentHTML('beforeend', V.shop.packHTML(p, { href: `diamantes.html?pack=${p.id}`, cta: 'Comprar' }));
+      const n = grid.lastElementChild;
+      n.classList.add('reveal');
+      if (again) n.classList.add('in'); // al repintar no se repite la animación de entrada
+      n.style.setProperty('--d', (i % 4) * 0.07 + 's');
+    });
+  }
+  /* «Desde S/ …» de cada categoría: el precio más bajo (por unidad en fragmentos y cajas) */
+  function paintFrom() {
+    const low = {
+      diamonds: Math.min(...DATA.diamonds.map((p) => p.price)),
+      cards: Math.min(...DATA.cards.map((p) => p.price)),
+      fragments: DATA.fragments.unit,
+      boxes: DATA.boxes.unit,
+    };
+    $$('[data-from]').forEach((n) => {
+      const v = low[n.dataset.from];
+      if (isFinite(v) && v > 0) n.dataset.money = String(v); // sin precio vigente se queda el de respaldo
+    });
+    V.renderMoney();
+  }
+  paintPacks(false);
+  paintFrom();
+  document.addEventListener('vodka:catalog', () => {
+    paintPacks(true);
+    paintFrom();
   });
 
   /* Mini podio del ranking */

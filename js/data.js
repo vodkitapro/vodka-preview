@@ -1,8 +1,8 @@
 /* ==========================================================================
    VODKA STORE · data.js
-   Catálogo y contenido de EJEMPLO. Los precios, reseñas, compras recientes y
-   ranking son datos de muestra para ver el diseño: se reemplazan por los reales
-   (Supabase) en la fase siguiente.
+   Catálogo y contenido de EJEMPLO. Los precios son el respaldo del catálogo real
+   (tabla catalog_items en Supabase, editable desde el panel del equipo); las
+   reseñas, compras recientes y ranking son datos de muestra para ver el diseño.
    ========================================================================== */
 window.VODKA = window.VODKA || {};
 
@@ -60,33 +60,41 @@ VODKA.data = {
     },
   },
 
+  /* PRECIOS. Con Supabase conectado, los que valen son los de la tabla catalog_items (el equipo los cambia en
+     admin.html → «Precios»; js/backend.js los aplica sobre estos objetos al abrir cada página y el servidor cobra
+     SIEMPRE con la tabla). Los de aquí son el RESPALDO para la primera visita, la demostración y cuando no hay
+     conexión, y salen de carzadcross.com (catálogo de Free Fire, rol «Cliente», 2026-12-08): mantenerlos
+     parecidos a la tabla (supabase/08_precios_de_referencia.sql). `old` es el precio anterior que se ve tachado. */
+
   /* Paquetes de diamantes: base + bonus extra. Precios en soles (PEN).
      `art` es la imagen del paquete (img/<id>.webp, 480×320, fondo transparente). Los paquetes de
      4796 y 12320 son exactamente el doble de otros (2×2398 y 2×6160) y usan una pareja de esos mismos
-     cofres; cuando haya arte propio para ellos, solo hay que cambiar el archivo. Sin `art` se dibujan gemas. */
+     cofres (y su precio es el doble exacto: carzadcross.com ya no los lista); cuando haya arte propio para
+     ellos, solo hay que cambiar el archivo. Sin `art` se dibujan gemas. */
   diamonds: [
-    { id: 'd110', base: 100, bonus: 10, price: 2.9, art: 'img/d110.webp' },
-    { id: 'd341', base: 310, bonus: 31, price: 8.5, old: 9.5, art: 'img/d341.webp' },
-    { id: 'd572', base: 520, bonus: 52, price: 13.9, old: 15.5, art: 'img/d572.webp' },
-    { id: 'd1166', base: 1060, bonus: 106, price: 26.5, old: 30, art: 'img/d1166.webp' },
-    { id: 'd2398', base: 2180, bonus: 218, price: 52, old: 58, art: 'img/d2398.webp' },
-    { id: 'd4796', base: 4360, bonus: 436, price: 103, old: 114, art: 'img/d4796.webp' },
-    { id: 'd6160', base: 5600, bonus: 560, price: 132, old: 142, art: 'img/d6160.webp' },
-    { id: 'd12320', base: 11200, bonus: 1120, price: 262, old: 280, art: 'img/d12320.webp' },
+    { id: 'd110', base: 100, bonus: 10, price: 2.8, old: 3.8, art: 'img/d110.webp' },
+    { id: 'd341', base: 310, bonus: 31, price: 8.5, old: 12, art: 'img/d341.webp' },
+    { id: 'd572', base: 520, bonus: 52, price: 13.5, old: 15, art: 'img/d572.webp' },
+    { id: 'd1166', base: 1060, bonus: 106, price: 23.8, old: 28, art: 'img/d1166.webp' },
+    { id: 'd2398', base: 2180, bonus: 218, price: 45.4, old: 48, art: 'img/d2398.webp' },
+    { id: 'd4796', base: 4360, bonus: 436, price: 90.8, old: 96, art: 'img/d4796.webp' },
+    { id: 'd6160', base: 5600, bonus: 560, price: 112.4, old: 120, art: 'img/d6160.webp' },
+    { id: 'd12320', base: 11200, bonus: 1120, price: 224.8, old: 240, art: 'img/d12320.webp' },
   ],
 
-  /* Fragmentos y cajas: cantidad libre. Precio por unidad en soles (PEN). */
-  fragments: { unit: 0.3, min: 10, max: 1000, step: 10, def: 100, chips: [50, 100, 200, 300, 500, 1000] },
-  boxes: { unit: 1.8, min: 5, max: 500, step: 5, def: 10, chips: [10, 25, 50, 100, 200, 300, 500] },
+  /* Fragmentos y cajas: cantidad libre. Precio por unidad en soles (PEN). Los límites (min, max, step) también
+     los valida el servidor: si se cambian en la tabla, js/backend.js los aplica aquí. */
+  fragments: { unit: 0.1, min: 10, max: 1000, step: 10, def: 100, chips: [50, 100, 200, 300, 500, 1000] },
+  boxes: { unit: 0.55, min: 5, max: 500, step: 5, def: 10, chips: [10, 25, 50, 100, 200, 300, 500] },
 
   /* Tarjetas de membresía y pase: precio fijo por producto, sin bono. `art` = img/<id>.webp (480×320, fondo
-     transparente); `tag` es la línea corta de la tarjeta, `sub` el texto de apoyo.
-     PENDIENTE: precios reales del cliente. Los de ahora son de EJEMPLO, igual que los de los diamantes; si se
-     cambian, hay que cambiarlos también en la base (tabla catalog_items, ver supabase/06_tarjetas_y_pase.sql). */
+     transparente); `tag` es la línea corta de la tarjeta, `sub` el texto de apoyo (textos genéricos: confirmar
+     con el cliente qué incluye cada una). Precios de entrega manual de carzadcross.com; el `old` de las tarjetas se
+     deduce de su «-25 %» y «-23 %». */
   cards: [
-    { id: 'semanal', name: 'Tarjeta semanal', tag: 'VIP · 7 días', sub: 'Recompensas cada día', price: 7.9, art: 'img/semanal.webp' },
-    { id: 'mensual', name: 'Tarjeta mensual', tag: 'VIP · 30 días', sub: 'Recompensas cada día', price: 35.9, art: 'img/mensual.webp' },
-    { id: 'booyah', name: 'Pase Booyah', tag: 'Pase de temporada', sub: 'Recompensas premium', price: 12.9, art: 'img/booyah.webp' },
+    { id: 'semanal', name: 'Tarjeta semanal', tag: 'VIP · 7 días', sub: 'Recompensas cada día', price: 6, old: 8, art: 'img/semanal.webp' },
+    { id: 'mensual', name: 'Tarjeta mensual', tag: 'VIP · 30 días', sub: 'Recompensas cada día', price: 27, old: 35, art: 'img/mensual.webp' },
+    { id: 'booyah', name: 'Pase Booyah', tag: 'Pase de temporada', sub: 'Recompensas premium', price: 4, old: 6, art: 'img/booyah.webp' },
   ],
 
   /* Compras recientes (ticker). Datos de ejemplo. */

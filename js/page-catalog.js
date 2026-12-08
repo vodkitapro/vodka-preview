@@ -29,6 +29,9 @@
 
   const snap = (q) => clamp(Math.round(q / conf.step) * conf.step, conf.min, conf.max);
   const validQty = (q) => q >= conf.min && q <= conf.max && q % conf.step === 0;
+  /* Huella de los límites con los que se dibujó el control de cantidad: si el equipo los cambia, se vuelve a dibujar */
+  const limits = () => [conf.min, conf.max, conf.step, conf.chips.join(',')].join('|');
+  let built = '';
 
   function product() {
     if (!free) {
@@ -124,20 +127,19 @@
 
   /* -------------------------------------------------- paso 2 · el producto */
   function buildPacks() {
-    const box = $('#prod-body');
-    box.innerHTML = `<div class="packs${key === 'cards' ? ' cards' : ''}" id="packs" role="group" aria-label="${esc(cat.packsLabel || 'Paquetes')}">${LIST.map((p) => V.shop.packHTML(p)).join('')}</div>`;
-    box.addEventListener('click', (e) => {
-      const b = e.target.closest('.pack');
-      if (b) select(LIST.find((p) => p.id === b.dataset.id));
+    $('#prod-body').innerHTML = `<div class="packs${key === 'cards' ? ' cards' : ''}" id="packs" role="group" aria-label="${esc(cat.packsLabel || 'Paquetes')}">${LIST.map((p) => V.shop.packHTML(p)).join('')}</div>`;
+    markPacks();
+  }
+  function markPacks() {
+    $$('#packs .pack').forEach((b) => {
+      const on = !!S.pack && b.dataset.id === S.pack.id;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', String(on));
     });
   }
   function select(p) {
     S.pack = p || null;
-    $$('#packs .pack').forEach((b) => {
-      const on = !!p && b.dataset.id === p.id;
-      b.classList.toggle('sel', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
+    markPacks();
     render();
   }
 
@@ -185,16 +187,23 @@
       syncQty();
       render();
     });
-    $('#prod-body').addEventListener('click', (e) => {
-      const st = e.target.closest('[data-q]');
-      const ch = e.target.closest('[data-chip]');
-      if (st) S.qty = snap((S.qty || 0) + +st.dataset.q * conf.step);
-      else if (ch) S.qty = +ch.dataset.chip;
-      else return;
-      syncQty();
-      render();
-    });
+    built = limits();
   }
+  /* Los clics del paso 2 se atienden en el contenedor (una sola vez): el contenido se vuelve a dibujar si cambian los precios */
+  $('#prod-body').addEventListener('click', (e) => {
+    if (!free) {
+      const b = e.target.closest('.pack');
+      if (b) select(LIST.find((p) => p.id === b.dataset.id));
+      return;
+    }
+    const st = e.target.closest('[data-q]');
+    const ch = e.target.closest('[data-chip]');
+    if (st) S.qty = snap((S.qty || 0) + +st.dataset.q * conf.step);
+    else if (ch) S.qty = +ch.dataset.chip;
+    else return;
+    syncQty();
+    render();
+  });
   function syncQty(from) {
     const q = S.qty;
     const inp = $('#qty');
@@ -343,6 +352,21 @@
     renderBal();
   }
 
+  /* El equipo puede cambiar precios y límites desde el panel: la pantalla se vuelve a dibujar con lo vigente */
+  function repaint() {
+    if (free) {
+      if (limits() !== built) {
+        buildQty(); // otros mínimos o máximos: se rehace el control de cantidad
+        if (S.qty) S.qty = snap(S.qty);
+      }
+      syncQty();
+    } else {
+      if (S.pack && !LIST.includes(S.pack)) S.pack = null; // ya no está disponible
+      buildPacks();
+    }
+    render();
+  }
+
   /* ----------------------------------------------------------------- comprar */
   function focusId() {
     $('#step-id').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -440,12 +464,22 @@
       ui.toast(V.live ? 'Primero confirma tu ID de jugador.' : 'Primero verifica tu ID de jugador.', 'err');
       return focusId();
     }
-    const t = totals();
+    let t = totals();
     if (!t) {
       ui.toast(free ? 'Indica una cantidad válida.' : `Elige ${PICK}.`, 'err');
       return $('#step-prod').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (!auth.user()) return askLogin();
+    /* Los precios los puede cambiar el equipo en cualquier momento: justo antes de pedir la confirmación se leen de nuevo */
+    if (V.catalog) {
+      setBusy(true);
+      await V.catalog.refresh(); // si algo cambió, la pantalla ya se redibujó (vodka:catalog)
+      setBusy(false);
+      const now = totals();
+      if (!now) return ui.toast(free ? 'Revisa la cantidad: los límites cambiaron.' : 'Ese producto ya no está disponible. Elige otro.', 'err');
+      if (now.total !== t.total) return ui.toast(`El precio se actualizó: ahora el total es ${pen(now.total)}. Revísalo y vuelve a comprar.`, 'ok');
+      t = now;
+    }
     const missing = round2(t.total - wallet.balance());
     if (missing > 0) return needBalance(t, missing);
     if (!(await confirmOrder(t))) return;
@@ -574,4 +608,5 @@
     render();
   });
   document.addEventListener('vodka:wallet', renderBal);
+  document.addEventListener('vodka:catalog', repaint);
 })();

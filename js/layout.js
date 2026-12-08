@@ -56,7 +56,7 @@
         ? `<div class="demo-strip" id="demo-strip">
              <span>${
                V.live
-                 ? 'Versión de prueba · tu cuenta, tu saldo y tus pedidos son reales; los precios, reseñas, ranking y compras en vivo todavía son de ejemplo.'
+                 ? 'Versión de prueba · tu cuenta, tu saldo y tus pedidos son reales; las reseñas, el ranking y las compras en vivo todavía son de ejemplo.'
                  : 'Vista previa de diseño · precios, compras, reseñas y ranking son datos de ejemplo.'
              }</span>
              ${V.live ? '' : '<button class="link" type="button" data-action="reset-demo">Reiniciar demo</button>'}
