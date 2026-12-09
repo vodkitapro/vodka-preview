@@ -303,6 +303,20 @@
   color: var(--on-ice);
   background: var(--ice-grad);
 }
+.pm.free .av {
+  color: var(--text-3);
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  box-shadow: none;
+}
+.pm.free b {
+  color: var(--text-3);
+}
+.pm.free .crown-ico {
+  opacity: 0.35;
+  filter: none;
+}
 .pm.p1 .bar {
   height: 128px;
 }
@@ -313,6 +327,9 @@
 .pm.p3 .bar {
   height: 74px;
   opacity: 0.7;
+}
+.pm.free .bar {
+  opacity: 0.3;
 }
 
 /* ---------- Reseñas ---------- */

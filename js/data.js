@@ -1,8 +1,11 @@
 /* ==========================================================================
    VODKA STORE · data.js
    Catálogo y contenido de EJEMPLO. Los precios son el respaldo del catálogo real
-   (tabla catalog_items en Supabase, editable desde el panel del equipo); las
-   reseñas, compras recientes y ranking son datos de muestra para ver el diseño.
+   (tabla catalog_items en Supabase, editable desde el panel del equipo). Las
+   reseñas, las compras recientes, el ranking y los premios de abajo son datos de
+   muestra para ver el diseño SIN Supabase; con Supabase la tienda usa los reales
+   (reseñas aprobadas, pedidos entregados y premios del panel) y, de estos, solo
+   los premios de ejemplo se ven mientras `demo: true` y el panel no tenga los suyos.
    ========================================================================== */
 window.VODKA = window.VODKA || {};
 
@@ -97,7 +100,7 @@ VODKA.data = {
     { id: 'booyah', name: 'Pase Booyah', tag: 'Pase de temporada', sub: 'Recompensas premium', price: 4, old: 6, art: 'img/booyah.webp' },
   ],
 
-  /* Compras recientes (ticker). Datos de ejemplo. */
+  /* Compras recientes (ticker). Datos de ejemplo: solo se usan sin Supabase. */
   ticker: [
     { nick: 'Kenji_FF', item: '2398 Diamantes', id: '4024****' },
     { nick: 'ValeGamer', item: '572 Diamantes', id: '1994****' },
@@ -124,7 +127,7 @@ VODKA.data = {
   /* Distribución de estrellas de ejemplo (para el resumen de reseñas) */
   ratingDist: { 5: 38, 4: 3, 3: 0, 2: 0, 1: 0 },
 
-  /* Ranking mensual de ejemplo (diamantes comprados) */
+  /* Ranking mensual de ejemplo (diamantes comprados): solo se usa sin Supabase. */
   ranking: [
     { nick: 'ShadowDino', diamonds: 48210 },
     { nick: 'KiraNinja', diamonds: 39870 },
@@ -137,11 +140,11 @@ VODKA.data = {
     { nick: 'DinoAzul', diamonds: 7430 },
     { nick: 'Max_Ventas', diamonds: 5120 },
   ],
-  /* PENDIENTE: premios reales definidos por el cliente */
+  /* Premios de ejemplo: solo se ven en la demostración mientras el panel no tenga los suyos (Ranking → Configurar). */
   prizes: [
-    { place: 1, title: '1er puesto', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'emoji_events' },
-    { place: 2, title: '2do puesto', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'military_tech' },
-    { place: 3, title: '3er puesto', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'workspace_premium' },
+    { place: 1, title: 'Campeón del mes', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'emoji_events' },
+    { place: 2, title: 'Subcampeón', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'military_tech' },
+    { place: 3, title: 'Tercer lugar', goal: 'Meta por definir', reward: 'Premio por definir', icon: 'workspace_premium' },
   ],
 
   /* Preguntas frecuentes (también alimentan al asistente del chat) */

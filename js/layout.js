@@ -29,7 +29,11 @@
   ];
   /* «Cuentas» solo aparece cuando el equipo tiene cuentas publicadas en el panel */
   const ACCOUNTS = { href: 'cuentas.html', label: 'Cuentas', key: 'cuentas', icon: 'badge' };
-  const navItems = () => (V.site.accounts > 0 || page === 'cuentas' ? NAV.slice(0, 5).concat(ACCOUNTS, NAV.slice(5)) : NAV);
+  /* «Ranking» solo aparece mientras el equipo lo tiene encendido (panel → Ranking) */
+  const navItems = () => {
+    const base = V.site.ranking.on || page === 'ranking' ? NAV : NAV.filter((n) => n.key !== 'ranking');
+    return V.site.accounts > 0 || page === 'cuentas' ? base.slice(0, 5).concat(ACCOUNTS, base.slice(5)) : base;
+  };
   const on = (n) => (n.key === page ? 'active' : '');
   const year = new Date().getFullYear();
 
@@ -41,17 +45,32 @@
       return false;
     }
   }
-  function tickerHTML() {
-    /* Son compras de ejemplo: al publicar con datos reales (demo: false) no se muestran hasta que haya una fuente real */
-    if (!CFG.demo) return '';
-    const items = DATA.ticker
-      .map((t) => `<span class="tick">${V.gem()}<b>${esc(t.nick)}</b> adquirió ${esc(t.item)} <em>ID: ${esc(t.id)}</em></span>`)
-      .join('');
+  /* «Compras en vivo»: con Supabase son los últimos pedidos ENTREGADOS (nick e ID ya tapados por el servidor); sin Supabase
+     (vista previa de diseño) son de ejemplo. Si no hay ninguno, o el equipo la apagó en el panel, no se muestra. */
+  const tickerItems = () => (V.ticker ? V.ticker.items() : CFG.demo ? DATA.ticker : []);
+  function tickerInner() {
+    if (!V.site.ranking.ticker) return '';
+    const list = tickerItems().filter((t) => t && t.nick && t.item);
+    if (!list.length) return '';
+    const once = list.map((t) => `<span class="tick">${V.gem()}<b>${esc(t.nick)}</b> adquirió ${esc(t.item)} ${t.id ? `<em>ID: ${esc(t.id)}</em>` : ''}</span>`).join('');
+    /* Con pocas compras la franja queda quieta (repetir la misma compra se vería falso); con más, da vueltas sin cortes */
+    const few = list.length < 4;
+    const half = list.length >= 8 ? once : once.repeat(Math.ceil(8 / list.length));
     return `
-    <div class="ticker" role="marquee" aria-label="Compras recientes">
+    <div class="ticker${few ? ' ticker-static' : ''}" role="${few ? 'status' : 'marquee'}" aria-label="Compras recientes">
       <span class="ticker-label"><span class="material-icons-round">bolt</span>Compras en vivo</span>
-      <div class="ticker-track"><div class="ticker-row">${items}${items}</div></div>
+      <div class="ticker-track"><div class="ticker-row">${few ? once : half + half}</div></div>
     </div>`;
+  }
+  let tickerSig = '';
+  const tickerHTML = () => `<div id="ticker-box">${(tickerSig = tickerInner())}</div>`;
+  function renderTicker() {
+    const box = $('#ticker-box');
+    if (!box) return;
+    const html = tickerInner();
+    if (html === tickerSig) return; // sin cambios: la franja no se reinicia
+    tickerSig = html;
+    box.innerHTML = html;
   }
   const navLinksHTML = () => navItems().map((n) => `<a href="${n.href}" class="${on(n)}" ${on(n) ? 'aria-current="page"' : ''}>${n.label}</a>`).join('');
 
@@ -112,7 +131,7 @@
         ? `<div class="demo-strip" id="demo-strip">
              <span>${
                V.live
-                 ? 'Versión de prueba · tu cuenta, tu saldo y tus pedidos son reales; el ranking y las compras en vivo todavía son de ejemplo.'
+                 ? 'Versión de prueba · tu cuenta, tu saldo, tus pedidos, el ranking y las compras en vivo son reales; el contacto, los pagos y los premios de ejemplo se reemplazan con los datos del negocio.'
                  : 'Vista previa de diseño · precios, compras, reseñas y ranking son datos de ejemplo.'
              }</span>
              ${V.live ? '' : '<button class="link" type="button" data-action="reset-demo">Reiniciar demo</button>'}
@@ -155,10 +174,25 @@
   /* ----------------------------------------------------------------- footer */
   /* «Yape, Plin o Binance Pay»: los métodos que el negocio tiene activos en el panel */
   const payNames = () => V.site.methods().map((m) => m.name);
+  const joinNames = (n, w) => (n.length > 1 ? n.slice(0, -1).join(', ') + ' ' + w + ' ' + n[n.length - 1] : n[0] || '');
   const payText = () => {
     const n = payNames();
-    return n.length ? 'paga con ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' o ' + n[n.length - 1] : n[0]) : 'paga con tu saldo';
+    return n.length ? 'paga con ' + joinNames(n, 'o') : 'paga con tu saldo';
   };
+  /* Textos de las páginas que dependen de los métodos de pago que el negocio tiene activos (panel → Ajustes):
+     <span data-pay="and|or|slash|sub">. Si todavía no hay métodos con datos, se queda el texto genérico del HTML. */
+  function fillPay() {
+    const n = payNames();
+    $$('[data-pay]').forEach((el) => {
+      const k = el.dataset.pay;
+      let t = '';
+      if (k === 'and') t = joinNames(n, 'y');
+      else if (k === 'or') t = joinNames(n, 'o');
+      else if (k === 'slash') t = n.slice(0, 2).join(' / ');
+      else if (k === 'sub') t = n.length > 2 ? `y ${n.length - 2} más` : n.length ? 'Pago fácil' : 'Con tu saldo';
+      if (t) el.textContent = t;
+    });
+  }
   const SOCIAL = [
     ['instagram', 'Instagram'],
     ['tiktok', 'TikTok'],
@@ -200,7 +234,7 @@
               <a href="cajas.html">Cajas</a>
               <a href="tarjetas.html">Tarjetas y pase</a>
               ${V.site.accounts > 0 ? '<a href="cuentas.html">Cuentas en venta</a>' : ''}
-              <a href="ranking.html">Ranking</a>
+              ${V.site.ranking.on ? '<a href="ranking.html">Ranking</a>' : ''}
               <a href="perfil.html">Mi panel</a>
             </div>
           </div>
@@ -248,7 +282,7 @@
       ${item('index.html', 'home', 'Inicio', page === 'home')}
       ${item('diamantes.html', 'diamond', 'Catálogo', catalog)}
       ${center}
-      ${item('ranking.html', 'leaderboard', 'Ranking', page === 'ranking')}
+      ${V.site.ranking.on || page === 'ranking' ? item('ranking.html', 'leaderboard', 'Ranking', page === 'ranking') : item('soporte.html', 'support_agent', 'Soporte', page === 'soporte')}
       ${u ? item('perfil.html', 'person', 'Mi panel', ['perfil', 'historial', 'recargar'].includes(page) && page !== 'recargar') : item('login.html', 'login', 'Entrar', false)}
     </nav>`;
   }
@@ -397,7 +431,7 @@
     );
     [
       ...(V.site.accounts > 0 ? [['badge', 'Cuentas en venta', 'Cuentas de Free Fire ya armadas', 'cuentas.html', 'cuentas cuenta venta nivel armada comprar cuenta']] : []),
-      ['leaderboard', 'Ranking mensual', 'Los compradores más activos', 'ranking.html', 'ranking podio premios top'],
+      ...(V.site.ranking.on ? [['leaderboard', 'Ranking mensual', 'Los compradores más activos', 'ranking.html', 'ranking podio premios top']] : []),
       ['support_agent', 'Centro de soporte', 'Ayuda, WhatsApp y preguntas frecuentes', 'soporte.html', 'soporte ayuda whatsapp faq preguntas'],
       ['add_card', 'Recargar saldo', payNames().join(', ') || 'Con tu método de pago', 'recargar.html', 'recargar saldo yape plin binance'],
       ['receipt_long', 'Historial', 'Tus recargas, compras y vouchers', 'historial.html', 'historial movimientos recargas compras voucher'],
@@ -606,6 +640,7 @@
     renderAuth();
   }
   renderThemeIcon();
+  fillPay();
 
   /* Protección de páginas privadas (demo) */
   if (PROTECTED.includes(page)) auth.require();
@@ -695,6 +730,7 @@
 
   /* El equipo cambió avisos, mantenimiento, contacto o métodos de pago desde el panel */
   function renderSite() {
+    fillPay();
     if (!chrome) return;
     renderNotes();
     const links = $('.nav-links');
@@ -704,8 +740,10 @@
     const fab = $('.fab-stack');
     if (fab) fab.outerHTML = fabsHTML();
     renderAuth(); // menú móvil y dock
+    renderTicker();
   }
   document.addEventListener('vodka:site', renderSite);
+  document.addEventListener('vodka:ticker', () => chrome && renderTicker());
 
   document.addEventListener('vodka:auth', (e) => {
     if (chrome) {

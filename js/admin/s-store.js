@@ -4,6 +4,7 @@
      · Cuentas en venta   (fotos, precio y estado; salen en cuentas.html)
      · Avisos             (franja sobre la cabecera, con fechas)
      · Mantenimiento      (pausar la tienda, las recargas o solo algunos productos)
+     · Ranking            (el ranking del mes sin tapar para entregar premios; la titular elige premios y qué se muestra)
      · Ajustes            (contacto, recargas, puntos, dólar y métodos de pago con QR)
    Todo se escribe con funciones del servidor que exigen ser titular (is_owner()).
    ========================================================================== */
@@ -47,7 +48,7 @@
     });
 
   /* Ajustes de la tienda (store_settings es de lectura pública; solo la titular escribe) */
-  const DEF = { contact: {}, topup: { min: 5, max: 1000 }, points_per_sol: 10, usdt_rate: 3.7, maintenance: { on: false, topups: false, cats: [], msg: '' } };
+  const DEF = { contact: {}, topup: { min: 5, max: 1000 }, points_per_sol: 10, usdt_rate: 3.7, maintenance: { on: false, topups: false, cats: [], msg: '' }, ranking: { on: true, ticker: true, resellers: false, note: '', prizes: [] } };
   const ST = { map: null, err: '' };
   async function loadSettings() {
     const r = await A.run(sb.from('store_settings').select('key,value'));
@@ -475,6 +476,297 @@
       body.addEventListener('input', () => $('[data-act="save"]', body) && maSync(view));
       body.addEventListener('change', () => $('[data-act="save"]', body) && maSync(view));
       return loadSettings().then(() => this._view && maPaint(view));
+    },
+    unmount() {
+      this._view = null;
+    },
+  });
+
+  /* ================================================================= RANKING */
+  /* El ranking del mes SIN tapar los nombres (para escribirles a los ganadores y entregar los premios) y, solo para la
+     persona titular, lo que la tienda muestra: los premios y los interruptores del ranking y de las compras en vivo.
+     El ranking lo calcula el servidor (admin_ranking: diamantes de pedidos ENTREGADOS, mes de Lima); lo que se
+     muestra en la tienda se guarda como el ajuste «ranking» (admin_set_setting, solo titular). */
+  const RK_ICONS = [
+    ['emoji_events', 'Trofeo'],
+    ['military_tech', 'Medalla'],
+    ['workspace_premium', 'Insignia'],
+    ['diamond', 'Diamante'],
+    ['redeem', 'Regalo'],
+    ['card_giftcard', 'Tarjeta de regalo'],
+    ['star', 'Estrella'],
+    ['local_fire_department', 'Fuego'],
+    ['bolt', 'Rayo'],
+    ['sports_esports', 'Videojuego'],
+  ];
+  const RK_NEW_ICON = ['emoji_events', 'military_tech', 'workspace_premium', 'star', 'redeem']; // ícono sugerido para un premio nuevo, según su puesto
+  const RK_MAX = 5;
+  const RK_PAGE = 20;
+  const RK = { tab: 'now', limit: RK_PAGE, data: { 0: null, 1: null }, err: '', seq: 0 };
+
+  /* Lo guardado, ya limpio (mismas reglas que el servidor), para comparar con lo escrito en el formulario */
+  const rkNorm = (x) => {
+    x = x && typeof x === 'object' ? x : {};
+    const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+    return {
+      on: x.on !== false,
+      ticker: x.ticker !== false,
+      resellers: x.resellers === true,
+      note: s(x.note, 200),
+      prizes: (Array.isArray(x.prizes) ? x.prizes : []).slice(0, RK_MAX).map((p) => ({
+        title: s(p && p.title, 40),
+        goal: s(p && p.goal, 80),
+        reward: s(p && p.reward, 80),
+        icon: p && /^[a-z0-9_]{2,30}$/.test(p.icon || '') ? p.icon : 'emoji_events',
+      })),
+    };
+  };
+  const rkCfg = () => rkNorm(getSet('ranking'));
+  const rkRead = (root) => {
+    const x = A.read(root);
+    const prizes = [];
+    for (let i = 0; i < RK_MAX && 'title_' + i in x; i++) prizes.push({ title: x['title_' + i], goal: x['goal_' + i], reward: x['reward_' + i], icon: x['icon_' + i] });
+    return rkNorm({ on: x.on, ticker: x.ticker, resellers: x.resellers, note: x.note, prizes });
+  };
+  const rkMonth = (ts) => {
+    const t = new Date(ts).toLocaleDateString('es-PE', { month: 'long', year: 'numeric', timeZone: 'America/Lima' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+
+  /* ---- pestañas */
+  function rkTabs(view) {
+    const tabs = [['now', 'Este mes'], ['last', 'Mes pasado']].concat(A.isOwner() ? [['set', 'Configurar']] : []);
+    $('#rk-tabs', view).innerHTML = tabs.map(([k, l]) => `<button type="button" data-t="${k}" class="${RK.tab === k ? 'active' : ''}">${l}</button>`).join('');
+  }
+
+  /* ---- la tabla del ranking */
+  function rkMsg(r, back, month) {
+    const cfg = rkCfg();
+    const prize = cfg.prizes[r.pos - 1];
+    const who = `Hola ${r.nick} 👋 soy del equipo de ${A.brand}.`;
+    if (!back) return `${who} Vas en el puesto ${r.pos} del ranking de este mes con ${A.num(r.diamonds)} diamantes. ¡Sigue así!`;
+    if (prize) return `${who} Quedaste en el puesto ${r.pos} del ranking de ${month} con ${A.num(r.diamonds)} diamantes. Tu premio: ${prize.title}${prize.reward ? ' · ' + prize.reward : ''}. ¿Me confirmas tu ID de Free Fire para entregártelo?`;
+    return `${who} Quedaste en el puesto ${r.pos} del ranking de ${month}. ¡Gracias por jugar con nosotros!`;
+  }
+  function rkPaintTable(view) {
+    const box = $('#rk-body', view);
+    if (!box) return;
+    const back = RK.tab === 'last' ? 1 : 0;
+    const d = RK.data[back];
+    if (!d) {
+      box.innerHTML = RK.err ? A.empty('cloud_off', 'No se pudo cargar el ranking', A.err(RK.err), '<button class="btn btn-ghost" type="button" data-act="rk-retry">Reintentar</button>') : A.spin('Cargando el ranking…');
+      return;
+    }
+    const cfg = rkCfg();
+    const from = Date.parse(d.from);
+    const month = rkMonth(from);
+    const left = Math.max(0, Math.ceil((Date.parse(d.to) - Date.now()) / 864e5) - 1);
+    const chips = [A.chip(month, '', 'calendar_month'), A.chip(`${A.num(d.total)} ${Number(d.total) === 1 ? 'comprador' : 'compradores'}`, '', 'groups'), A.chip(`${A.num(d.diamonds)} diamantes`, '', 'diamond')];
+    chips.push(back ? A.chip('Mes cerrado', 'ok', 'lock_clock') : A.chip(left === 0 ? 'Último día del mes' : `Se reinicia en ${left} ${left === 1 ? 'día' : 'días'}`, 'warn', 'timer'));
+    if (!cfg.on) chips.push(A.chip('Oculto en la tienda', 'warn', 'visibility_off'));
+    const rows = d.rows || [];
+    const rules = `Cuentan los diamantes de los pedidos ya entregados dentro del mes (hora de Lima). Quedan fuera el equipo${cfg.resellers ? '' : ', los revendedores'} y las cuentas bloqueadas. Si hay empate, queda arriba quien llegó primero a esa cifra.`;
+    const help = back && cfg.prizes.length ? `<div class="ann">${A.ic('redeem')}<span>Los primeros ${cfg.prizes.length} puestos tienen premio. Escríbeles por WhatsApp, confirma su ID de Free Fire y entrega el premio.</span></div>` : '';
+    let table;
+    if (!rows.length) {
+      table = `<div class="card"><div class="card-b">${A.empty('leaderboard', back ? 'Ese mes nadie sumó diamantes' : 'Todavía nadie suma diamantes este mes', 'Una persona entra al ranking cuando uno de sus pedidos de diamantes queda entregado.')}</div></div>`;
+    } else {
+      const cols = [
+        { h: 'Puesto', c: true, td: (r) => `<span class="rk-pos${r.pos <= 3 ? ' p' + r.pos : ''}">${r.pos}</span>` },
+        { h: 'Cliente', p: true, td: (r) => `<div class="cell">${A.av(r.nick)}<div><b>${esc(r.nick)}</b><small>${esc(r.ff_nick || 'Sin nick de juego')}${r.tier === 'revendedor' ? ' · revendedor' : ''}</small></div></div>` },
+        { h: 'Diamantes', r: true, td: (r) => `<b class="num">${A.num(r.diamonds)}</b><br><small class="tiny">${A.num(r.orders)} ${Number(r.orders) === 1 ? 'pedido' : 'pedidos'}</small>` },
+        {
+          h: 'ID de Free Fire',
+          td: (r) => {
+            const ids = (r.players && r.players.length ? r.players : r.ff_id ? [r.ff_id] : []).slice(0, 3);
+            return ids.length ? `<div class="rk-ids">${ids.map((i) => `<span class="rk-id num">${esc(i)}${A.copyBtn(i)}</span>`).join('')}</div>` : '<span class="tiny">—</span>';
+          },
+        },
+        { h: 'Última compra', hm: true, td: (r) => esc(A.date(Date.parse(r.last_at))) },
+        {
+          h: 'Premio',
+          td: (r) => {
+            const p = cfg.prizes[r.pos - 1];
+            return p ? `<span class="chip ok">${A.ic(p.icon)}${esc(p.title)}</span>` : '<span class="tiny">—</span>';
+          },
+        },
+        { h: '', end: true, td: (r) => A.waBtn(A.waTo(r, rkMsg(r, back, month)), 'Escribir') || '<span class="tiny">Sin WhatsApp</span>' },
+      ];
+      table = `<div class="card"><div class="card-b flush">${A.table(cols, rows, (r) => (back && r.pos <= cfg.prizes.length ? 'class="rk-win"' : ''))}</div></div>`;
+      if (Number(d.total) > rows.length && RK.limit < 100) table += `<div class="more-wrap"><button class="btn btn-ghost" type="button" data-act="rk-more">${A.ic('expand_more')}Ver más puestos</button></div>`;
+    }
+    box.innerHTML = `<div class="stack"><div class="bar rk-chips">${chips.join('')}</div>${help}${table}<p class="tiny">${esc(rules)}</p></div>`;
+  }
+  async function rkLoad(view, silent) {
+    const back = RK.tab === 'last' ? 1 : 0;
+    const mine = ++RK.seq;
+    if (!silent) {
+      RK.err = '';
+      if (!RK.data[back]) rkPaintTable(view);
+    }
+    const r = await A.rpc('admin_ranking', { p_back: back, p_limit: RK.limit });
+    if (mine !== RK.seq) return; // llegó otra respuesta más nueva
+    if (r.ok) {
+      const same = silent && JSON.stringify(RK.data[back]) === JSON.stringify(r.data);
+      RK.data[back] = r.data;
+      RK.err = '';
+      if (same) return; // el sondeo no encontró nada nuevo: no se vuelve a pintar
+    } else if (!silent || !RK.data[back]) RK.err = r.reason;
+    if (RK.tab !== 'set' && $('#rk-body', view)) rkPaintTable(view);
+  }
+
+  /* ---- premios y ajustes (solo la persona titular) */
+  function rkPrizeRow(p, i) {
+    const icons = RK_ICONS.some(([k]) => k === p.icon) ? RK_ICONS : RK_ICONS.concat([[p.icon, p.icon]]);
+    return `<div class="rk-prize" data-i="${i}">
+      <div class="rk-prize-h"><span class="ico-sq">${A.ic(p.icon)}</span><b>${i + 1}.º puesto</b><span class="grow"></span>
+        <button type="button" class="btn btn-ghost btn-sm" data-act="rk-del" data-i="${i}" aria-label="Quitar el premio del puesto ${i + 1}">${A.ic('delete')}Quitar</button></div>
+      <div class="fgrid">
+        ${A.fld({ name: 'title_' + i, label: 'Título', value: p.title, req: true, max: 40, placeholder: 'Ej.: Campeón del mes', full: true })}
+        ${A.fld({ name: 'goal_' + i, label: 'Meta (opcional)', value: p.goal, max: 80, placeholder: 'Ej.: Comprar más diamantes en el mes', full: true })}
+        ${A.fld({ name: 'reward_' + i, label: 'Premio', value: p.reward, max: 80, placeholder: 'Ej.: 1,000 diamantes de regalo', hint: 'Es lo que se destaca en la tarjeta del premio.' })}
+        ${A.fld({ type: 'select', name: 'icon_' + i, label: 'Ícono', value: p.icon, options: icons })}
+      </div></div>`;
+  }
+  function rkPrizesPaint(view, prizes) {
+    const box = $('#rk-prizes', view);
+    if (!box) return;
+    box.innerHTML = prizes.length ? prizes.map(rkPrizeRow).join('') : `<div class="rk-none">${A.ic('info')}<span>Todavía no hay premios: la tienda no muestra esa sección. Agrega el primero abajo.</span></div>`;
+    const add = $('[data-act="rk-add"]', view);
+    if (add) add.disabled = prizes.length >= RK_MAX;
+  }
+  function rkPaintSet(view) {
+    const box = $('#rk-body', view);
+    if (!box) return;
+    if (!ST.map) {
+      box.innerHTML = ST.err ? A.empty('cloud_off', 'No se pudieron cargar los ajustes', A.err(ST.err), '<button class="btn btn-ghost" type="button" data-act="rk-retry">Reintentar</button>') : A.spin();
+      return;
+    }
+    const cur = rkCfg();
+    box.innerHTML = `<div class="stack" id="rk-set">
+      <section class="card"><div class="card-h"><div class="card-t">${A.ic('visibility')}Qué se muestra en la tienda</div></div><div class="card-b"><div class="stack" style="gap:.8rem">
+        ${A.sw({ name: 'on', label: 'Mostrar el ranking', sub: 'Si lo apagas, desaparecen la página Ranking, su enlace en el menú y la franja de la portada. Las compras se siguen contando.', checked: cur.on })}
+        ${A.sw({ name: 'ticker', label: 'Mostrar las compras en vivo', sub: 'La franja con las últimas compras entregadas. El nombre del jugador y su ID salen tapados.', checked: cur.ticker })}
+        ${A.sw({ name: 'resellers', label: 'Incluir a los revendedores en el ranking', sub: 'Por defecto no participan: sus compras al por mayor ganarían siempre. El equipo nunca participa.', checked: cur.resellers })}
+      </div></div></section>
+      <section class="card"><div class="card-h"><div class="card-t">${A.ic('emoji_events')}Premios del mes</div></div><div class="card-b"><div class="stack" style="gap:.8rem">
+        <p class="tiny">El 1.er premio es para el puesto 1, el 2.º para el puesto 2, y así. Puedes poner hasta ${RK_MAX}. Quienes quedan en un puesto con premio lo reclaman por WhatsApp y tú lo entregas.</p>
+        <div class="stack" id="rk-prizes" style="gap:.8rem"></div>
+        <div><button class="btn btn-ghost" type="button" data-act="rk-add">${A.ic('add')}Agregar premio</button></div>
+      </div></div></section>
+      <section class="card"><div class="card-h"><div class="card-t">${A.ic('sticky_note_2')}Nota para tus clientes (opcional)</div></div><div class="card-b"><div class="field">
+        <textarea class="textarea" name="note" maxlength="200" rows="3" placeholder="Ej.: Los premios se entregan en los primeros 3 días de cada mes.">${esc(cur.note)}</textarea>
+        <span class="hint"><span data-n>${cur.note.length}</span>/200 · se muestra debajo de los premios.</span></div></div></section>
+      <div class="bar"><span class="field-msg warn" id="rk-dirty" role="status"></span><span class="grow"></span>
+        <button class="btn btn-primary" type="button" data-act="rk-save" disabled>${A.ic('check')}Guardar cambios</button></div></div>`;
+    rkPrizesPaint(view, cur.prizes);
+    rkSync(view);
+  }
+  const rkDirty = (view) => {
+    const root = $('#rk-set', view);
+    return !!root && JSON.stringify(rkRead(root)) !== JSON.stringify(rkCfg());
+  };
+  function rkSync(view) {
+    const root = $('#rk-set', view);
+    if (!root) return;
+    const d = rkRead(root);
+    const dirty = JSON.stringify(d) !== JSON.stringify(rkCfg());
+    const missing = d.prizes.findIndex((p) => !p.title);
+    $('[data-act="rk-save"]', root).disabled = !dirty || missing >= 0;
+    $('#rk-dirty', root).textContent = missing >= 0 ? `Falta el título del premio del puesto ${missing + 1}.` : dirty ? 'Tienes cambios sin guardar.' : '';
+    const n = $('[data-n]', root);
+    if (n) n.textContent = d.note.length;
+  }
+  /* Muestra lo que toca según la pestaña */
+  async function rkShow(view) {
+    if (RK.tab === 'set') {
+      rkPaintSet(view);
+      if (!ST.map && !ST.err) {
+        await loadSettings();
+        if (RK.tab === 'set') rkPaintSet(view);
+      }
+      return;
+    }
+    if (RK.data[RK.tab === 'last' ? 1 : 0]) rkPaintTable(view);
+    return rkLoad(view);
+  }
+
+  A.section({
+    id: 'ranking',
+    title: 'Ranking',
+    icon: 'leaderboard',
+    group: 'Clientes',
+    keys: 'ranking podio premios ganadores top mes compras en vivo diamantes',
+    mount(view) {
+      RK.tab = 'now';
+      RK.limit = RK_PAGE;
+      RK.data = { 0: null, 1: null };
+      RK.err = '';
+      view.innerHTML = `${A.head('Ranking', 'Quienes más diamantes compran cada mes, con su nombre completo para que les escribas y entregues el premio' + (A.isOwner() ? '. Aquí también eliges los premios y qué se muestra en la tienda.' : '.'))}
+        <div class="stack"><div class="pills" id="rk-tabs" role="group" aria-label="Ranking"></div><div id="rk-body">${A.spin('Cargando el ranking…')}</div></div>`;
+      this._view = view;
+      rkTabs(view);
+      const body = $('#rk-body', view);
+      $('#rk-tabs', view).addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-t]');
+        if (!b || b.dataset.t === RK.tab) return;
+        if (RK.tab === 'set' && rkDirty(view)) {
+          const ok = await A.confirm({ icon: 'edit_off', tone: 'warn', title: '¿Descartar los cambios?', sub: 'Cambiaste los premios o los interruptores y todavía no los guardaste.', ok: 'Sí, descartar', cancel: 'Seguir editando', okIcon: 'delete' });
+          if (!ok) return;
+        }
+        RK.tab = b.dataset.t;
+        RK.limit = RK_PAGE;
+        rkTabs(view);
+        rkShow(view);
+      });
+      body.addEventListener('input', () => $('#rk-set', view) && rkSync(view));
+      body.addEventListener('change', () => $('#rk-set', view) && rkSync(view));
+      A.acts(view, {
+        'rk-retry': async () => {
+          if (RK.tab === 'set') {
+            await loadSettings();
+            return rkPaintSet(view);
+          }
+          return rkLoad(view);
+        },
+        'rk-more': (b) => {
+          RK.limit = Math.min(100, RK.limit + RK_PAGE);
+          A.busy(b, () => rkLoad(view, true));
+        },
+        'rk-add': () => {
+          const d = rkRead($('#rk-set', view));
+          if (d.prizes.length >= RK_MAX) return;
+          d.prizes.push({ title: '', goal: '', reward: '', icon: RK_NEW_ICON[d.prizes.length] });
+          rkPrizesPaint(view, d.prizes);
+          rkSync(view);
+          const t = $(`[name="title_${d.prizes.length - 1}"]`, view);
+          if (t) t.focus();
+        },
+        'rk-del': (b) => {
+          const d = rkRead($('#rk-set', view));
+          d.prizes.splice(Number(b.dataset.i), 1);
+          rkPrizesPaint(view, d.prizes);
+          rkSync(view);
+        },
+        'rk-save': async (b) => {
+          const d = rkRead($('#rk-set', view));
+          if (d.prizes.some((p) => !p.title)) return;
+          if (!d.on && rkCfg().on) {
+            const ok = await A.confirm({ icon: 'visibility_off', tone: 'warn', title: '¿Ocultar el ranking?', sub: 'Desaparecen la página Ranking, su enlace en el menú y la franja de la portada. Las compras de tus clientes se siguen contando.', ok: 'Sí, ocultarlo', okIcon: 'visibility_off' });
+            if (!ok) return;
+          }
+          const r = await A.busy(b, () => saveSet('ranking', d));
+          if (!r.ok) return ui.toast(A.err(r.reason), 'err');
+          ui.toast('Ranking guardado', 'ok');
+          rkPaintSet(view);
+        },
+      });
+      return Promise.all([loadSettings(), rkLoad(view)]).then(() => {
+        if (this._view === view && RK.tab !== 'set') rkPaintTable(view); // los premios vienen de los ajustes
+      });
+    },
+    poll() {
+      if (this._view && RK.tab !== 'set' && $('#rk-body', this._view)) rkLoad(this._view, true);
     },
     unmount() {
       this._view = null;

@@ -382,6 +382,8 @@
     social: {},
     announcements: [],
     maintenance: { on: false, topups: false, cats: [], msg: '' },
+    /* Ranking y «Compras en vivo» (ajuste `ranking` del panel): on/ticker apagan cada cosa, prizes[i] es el premio del puesto i + 1 */
+    ranking: { on: true, ticker: true, resellers: false, note: '', prizes: [] },
     accounts: 0,
     ready: Promise.resolve(),
     refresh: async () => false,

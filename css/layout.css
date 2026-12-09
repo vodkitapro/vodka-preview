@@ -773,6 +773,17 @@ body.menu-open .fab-stack {
 .ticker:hover .ticker-row {
   animation-play-state: paused;
 }
+/* Con pocas compras reales la franja no se mueve */
+.ticker-static .ticker-row {
+  animation: none;
+}
+.ticker-static .ticker-track {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ticker-static .ticker-track::-webkit-scrollbar {
+  display: none;
+}
 .tick {
   display: inline-flex;
   align-items: center;

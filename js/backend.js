@@ -599,6 +599,24 @@
       msg: text(m.msg, 300),
     };
 
+    /* Ranking y «Compras en vivo»: interruptores y premios (el premio de la posición i + 1 es prizes[i]) */
+    const rk = st.ranking && typeof st.ranking === 'object' ? st.ranking : {};
+    V.site.ranking = {
+      on: rk.on !== false,
+      ticker: rk.ticker !== false,
+      resellers: rk.resellers === true,
+      note: text(rk.note, 200),
+      prizes: (Array.isArray(rk.prizes) ? rk.prizes : [])
+        .slice(0, 5)
+        .map((p) => ({
+          title: text(p && p.title, 40),
+          goal: text(p && p.goal, 80),
+          reward: text(p && p.reward, 80),
+          icon: p && /^[a-z0-9_]{2,30}$/.test(p.icon || '') ? p.icon : 'emoji_events',
+        }))
+        .filter((p) => p.title),
+    };
+
     /* Métodos de pago activos. En la demo, el que aún no tiene datos muestra los de ejemplo de config.js. */
     const sample = new Map(KEEP.payments.map((p) => [p.id, p]));
     CFG.payments = (Array.isArray(raw.methods) ? raw.methods : []).map((r) => {
@@ -740,6 +758,67 @@
       return call('submit_review', { p_tx: txId, p_rating: rating, p_body: body });
     },
   };
+
+  /* --------------------------------------------- ranking del mes y compras en vivo (los calcula el servidor)
+     Los nicks y los ID ya llegan tapados («Ma***», «4024****»). Lo último que se supo se guarda en el navegador
+     para dibujar al instante; de lo del ranking se guarda solo lo público (nunca «me»: es de quien tenía la sesión). */
+  const rankKey = (back) => 'rank' + (back ? 1 : 0);
+  const rankClean = (d) => ({
+    on: d.on !== false,
+    back: d.back ? 1 : 0,
+    from: Date.parse(d.from) || 0,
+    to: Date.parse(d.to) || 0,
+    total: Math.max(0, Number(d.total) || 0),
+    cutoff: d.cutoff == null ? null : Number(d.cutoff),
+    rows: (Array.isArray(d.rows) ? d.rows : []).slice(0, 50).map((r) => ({ pos: Number(r.pos) || 0, nick: text(r.nick, 20), diamonds: Number(r.diamonds) || 0, me: r.me === true })),
+    me: d.me && typeof d.me === 'object' ? { pos: Number(d.me.pos) || 0, diamonds: Number(d.me.diamonds) || 0, orders: Number(d.me.orders) || 0, toNext: d.me.to_next == null ? null : Number(d.me.to_next) } : null,
+  });
+  V.ranking = {
+    /* Lo último que se supo de este navegador (sin «me»), o null */
+    cached(back) {
+      const c = store.get(rankKey(back), null);
+      return c && typeof c === 'object' && Array.isArray(c.rows) ? Object.assign({}, c, { me: null, rows: c.rows.map((r) => Object.assign({}, r, { me: false })) }) : null;
+    },
+    /* back: 0 = este mes · 1 = el mes pasado. Devuelve el ranking (con «me» si hay sesión) o null si no se pudo leer. */
+    async get(back, limit) {
+      try {
+        const { data, error } = await sb.rpc('public_ranking', { p_back: back ? 1 : 0, p_limit: limit || 10 });
+        if (error || !data || typeof data !== 'object') return null;
+        const d = rankClean(data);
+        if (!limit || limit >= 10) store.set(rankKey(back), Object.assign({}, d, { me: null, rows: d.rows.map((r) => Object.assign({}, r, { me: false })) }));
+        return d;
+      } catch (e) {
+        return null;
+      }
+    },
+  };
+
+  let tickerSig = JSON.stringify(store.get('ticker', []));
+  V.ticker = {
+    /* Últimas compras entregadas: [{ nick, item, id }] (lo último que se supo) */
+    items: () => {
+      const l = store.get('ticker', []);
+      return Array.isArray(l) ? l : [];
+    },
+    async refresh() {
+      try {
+        const { data, error } = await sb.rpc('public_ticker', { p_limit: 12 });
+        if (error || !Array.isArray(data)) return false;
+        const list = data.map((t) => ({ nick: text(t && t.nick, 20), item: text(t && t.item, 60), id: text(t && t.id, 16) })).filter((t) => t.nick && t.item);
+        const sig = JSON.stringify(list);
+        store.set('ticker', list);
+        if (sig !== tickerSig) {
+          tickerSig = sig;
+          V.ready(() => emit('vodka:ticker'));
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+  };
+  V.ticker.refresh();
+  setInterval(() => document.visibilityState === 'visible' && V.ticker.refresh(), 90000);
 
   const IMG = /^cuentas\/[A-Za-z0-9._-]{1,80}$/;
   V.accounts = {

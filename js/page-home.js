@@ -42,16 +42,45 @@
     paintFrom();
   });
 
-  /* Mini podio del ranking */
-  const r = DATA.ranking;
+  /* Mini podio del ranking. Con Supabase es el real del mes (el servidor ya tapa los nicks: «Ma***»); sin Supabase, el de
+     ejemplo. Los puestos que nadie ocupó se ven libres. Si el equipo apagó el ranking en el panel, la franja desaparece. */
+  const CROWN = '<svg class="crown-ico" viewBox="0 0 32 22" aria-hidden="true"><use href="#crown"/></svg>';
   const pm = (x, place) =>
-    `<div class="pm p${place}">
-       ${place === 1 ? '<svg class="crown-ico" viewBox="0 0 32 22" aria-hidden="true"><use href="#crown"/></svg>' : ''}
-       <span class="av">${esc(x.nick.charAt(0).toUpperCase())}</span>
-       <b>${esc(x.nick)}</b>
-       <div class="bar">${place}</div>
-     </div>`;
-  $('#podium-mini').innerHTML = pm(r[1], 2) + pm(r[0], 1) + pm(r[2], 3);
+    x
+      ? `<div class="pm p${place}">
+           ${place === 1 ? CROWN : ''}
+           <span class="av">${esc(x.nick.charAt(0).toUpperCase())}</span>
+           <b>${esc(x.nick)}</b>
+           <div class="bar">${place}</div>
+         </div>`
+      : `<div class="pm p${place} free" aria-label="Puesto ${place} libre">
+           ${place === 1 ? CROWN : ''}
+           <span class="av">?</span>
+           <b>Libre</b>
+           <div class="bar">${place}</div>
+         </div>`;
+  let rankData = V.ranking ? V.ranking.cached(0) : { on: true, rows: DATA.ranking.slice(0, 3) };
+  function paintMini() {
+    const off = !V.site.ranking.on || (rankData && rankData.on === false);
+    $('#rank-home').hidden = !!off;
+    if (off) return;
+    const rows = rankData ? rankData.rows : [];
+    $('#podium-mini').innerHTML = pm(rows[1], 2) + pm(rows[0], 1) + pm(rows[2], 3);
+    $('#rank-home-text').textContent =
+      V.site.ranking.prizes.length || CFG.demo
+        ? 'Los compradores más activos se llevan el podio y premios especiales. El ranking se reinicia cada mes: siempre hay una nueva oportunidad de ser leyenda.'
+        : 'Los compradores más activos llegan al podio. El ranking se reinicia cada mes: siempre hay una nueva oportunidad de ser leyenda.';
+  }
+  paintMini();
+  if (V.ranking) {
+    V.ranking.get(0, 3).then((d) => {
+      if (d) {
+        rankData = d;
+        paintMini();
+      }
+    });
+  }
+  document.addEventListener('vodka:site', paintMini);
 
   /* Reseñas. Con Supabase son las que el equipo aprobó en el panel (solo se ven las primeras letras del nombre).
      Mientras todavía no haya ninguna, en la demo se muestran las de ejemplo (marcadas «Ejemplo») y, con demo: false,

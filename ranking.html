@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ranking de compradores | Vodka</title>
-  <meta name="description" content="Los compradores más activos de Vodka llegan al podio cada mes y se llevan premios especiales. Mira el top 10 y sube de posición.">
+  <meta name="description" content="Los compradores más activos de Vodka llegan al podio cada mes. Mira el top 10 en tiempo real y sube de posición.">
   <meta name="theme-color" content="#060a1f">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
@@ -29,9 +29,9 @@
         <nav class="crumbs" aria-label="Ruta"><a href="index.html">Inicio</a><span class="material-icons-round">chevron_right</span><span>Ranking</span></nav>
         <div class="head-row">
           <div>
-            <span class="eyebrow"><span class="material-icons-round">emoji_events</span>Comunidad <span class="demo-tag">Ejemplo</span></span>
+            <span class="eyebrow"><span class="material-icons-round">emoji_events</span>Comunidad</span>
             <h1 style="margin-top:.8rem">Ranking de <span class="grad">compradores</span></h1>
-            <p class="lead">Los jugadores que más diamantes compran en el mes llegan al podio y se llevan premios especiales. El ranking se reinicia cada mes: siempre hay una nueva oportunidad de ser leyenda.</p>
+            <p class="lead" id="rank-lead">Los jugadores que más diamantes compran en el mes llegan al podio. El ranking se reinicia cada mes: siempre hay una nueva oportunidad de ser leyenda.</p>
           </div>
           <div class="rank-period" id="rank-period" aria-live="polite"></div>
         </div>
@@ -39,12 +39,14 @@
 
       <!-- Podio -->
       <section class="section tight" aria-label="Podio del mes">
+        <div class="empty rank-state" id="rank-state" hidden></div>
         <div class="podium" id="podium"></div>
         <div id="my-rank"></div>
+        <p class="rank-rules" id="rank-rules" hidden></p>
       </section>
 
       <!-- Top 10 -->
-      <section class="section tight" aria-labelledby="top-title">
+      <section class="section tight" aria-labelledby="top-title" id="top-sec">
         <div class="sec-row">
           <div>
             <h2 id="top-title">Del 4.º al 10.º puesto</h2>
@@ -55,22 +57,23 @@
       </section>
 
       <!-- Premios -->
-      <section class="section" aria-labelledby="prize-title">
+      <section class="section" aria-labelledby="prize-title" id="prize-sec">
         <div class="sec-head">
           <span class="eyebrow"><span class="material-icons-round">workspace_premium</span>Premios del mes</span>
-          <h2 id="prize-title">Lo que se llevan los mejores <span class="demo-tag">Ejemplo</span></h2>
-          <p>Al cierre de cada mes, el podio recibe su premio directo en su cuenta de Free Fire.</p>
+          <h2 id="prize-title">Lo que se llevan los mejores <span class="demo-tag" id="prize-tag" hidden>Ejemplo</span></h2>
+          <p>Al cierre de cada mes, quienes quedan en el podio reciben su premio. El 1.er premio es para el puesto 1, el 2.º para el puesto 2, y así.</p>
         </div>
         <div class="prize-grid" id="prize-grid"></div>
         <div class="notice" id="prize-note" style="margin-top:1.2rem" hidden>
           <span class="material-icons-round">info</span>
           <span>Metas y premios de ejemplo: el negocio define los reales antes de publicar.</span>
         </div>
+        <p class="rank-rules" id="prize-extra" hidden></p>
 
-        <div class="claim-box">
+        <div class="claim-box" id="claim-box">
           <div>
             <h3>¿Quedaste en el podio? Reclama tu premio</h3>
-            <p>Déjanos tu ID de jugador y te escribimos por WhatsApp para verificar tu puesto y entregarte tu premio.</p>
+            <p>Escribe el ID de Free Fire donde lo quieres recibir. Verificamos tu puesto del mes pasado y seguimos por WhatsApp para entregártelo.</p>
           </div>
           <form class="claim" id="claim-form" novalidate>
             <div class="field" style="margin:0">
@@ -84,15 +87,15 @@
       </section>
 
       <!-- Cómo funciona -->
-      <section class="section" style="padding-top:0" aria-labelledby="how-title">
+      <section class="section" style="padding-top:0" aria-labelledby="how-title" id="how-sec">
         <div class="sec-head">
           <span class="eyebrow"><span class="material-icons-round">trending_up</span>Cómo subir</span>
           <h2 id="how-title">Tres pasos para llegar al podio</h2>
         </div>
         <div class="steps">
-          <article class="step-card reveal"><span class="n">1</span><div class="ico"><span class="material-icons-round">diamond</span></div><h3>Compra diamantes</h3><p>Cada diamante que compras en el mes con tu cuenta suma a tu puntaje del ranking.</p></article>
-          <article class="step-card reveal" style="--d:.1s"><span class="n">2</span><div class="ico"><span class="material-icons-round">leaderboard</span></div><h3>Sube posiciones</h3><p>El ranking se actualiza con cada compra completada. Mira cuántos te faltan para el siguiente puesto.</p></article>
-          <article class="step-card reveal" style="--d:.2s"><span class="n">3</span><div class="ico"><span class="material-icons-round">emoji_events</span></div><h3>Gana premios</h3><p>Los tres primeros del mes reciben su premio. Al empezar el mes siguiente, todos arrancan de cero.</p></article>
+          <article class="step-card reveal"><span class="n">1</span><div class="ico"><span class="material-icons-round">diamond</span></div><h3>Compra diamantes</h3><p>Cada diamante de tus pedidos ya entregados en el mes suma a tu puntaje del ranking.</p></article>
+          <article class="step-card reveal" style="--d:.1s"><span class="n">2</span><div class="ico"><span class="material-icons-round">leaderboard</span></div><h3>Sube posiciones</h3><p>El ranking se actualiza con cada pedido entregado. Mira cuántos diamantes te faltan para el siguiente puesto.</p></article>
+          <article class="step-card reveal" style="--d:.2s"><span class="n">3</span><div class="ico"><span class="material-icons-round">emoji_events</span></div><h3>Gana premios</h3><p>Quienes quedan en el podio al cerrar el mes reciben su premio. Al empezar el mes siguiente, todos arrancan de cero.</p></article>
         </div>
         <div style="display:flex;justify-content:center;margin-top:2.2rem">
           <a class="btn btn-ice btn-lg" href="diamantes.html"><span class="material-icons-round">diamond</span>Comprar diamantes</a>

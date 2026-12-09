@@ -162,6 +162,7 @@
     bad_points: 'Los puntos tienen que ser un número entero entre 1 y 1,000,000.',
     bad_kind: 'Tipo no válido.',
     bad_value: 'Revisa el valor: no es válido.',
+    bad_prize: 'Revisa los premios: cada uno necesita un título (hasta 40 letras); la meta y el premio, hasta 80. Máximo 5.',
     bad_stock: 'El stock tiene que ser un número entero (0 o más), o vacío si no hay límite.',
     bad_message: 'El mensaje tiene que tener al menos 3 letras (máximo 200).',
     bad_link: 'El enlace tiene que empezar con https:// o ser una página de la tienda (por ejemplo: diamantes.html).',
@@ -179,7 +180,7 @@
     no_secrets: 'Eso parece una llave secreta. No la guardes aquí: va en Supabase → Edge Functions → Secrets.',
     bad_images: 'Las imágenes no son válidas (máximo 6).',
     bad_title: 'El título tiene que tener al menos 3 letras.',
-    missing_fn: 'Falta correr una parte de la carpeta supabase/ en tu proyecto (09 a 14). Mira supabase/LEEME.md.',
+    missing_fn: 'Falta correr una parte de la carpeta supabase/ en tu proyecto (09 a 16). Mira supabase/LEEME.md.',
     network: 'Sin conexión. Revisa tu internet e inténtalo otra vez.',
     error: 'No se pudo completar la acción. Inténtalo otra vez.',
   };

@@ -2324,3 +2324,70 @@ button.kpi {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- Ranking */
+.rk-chips {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.rk-pos {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-2);
+  background: rgba(var(--glow), 0.12);
+}
+.rk-pos.p1 {
+  color: #3a2500;
+  background: linear-gradient(135deg, #ffd76a, #f0a63a);
+}
+.rk-pos.p2 {
+  color: #1d2736;
+  background: linear-gradient(135deg, #e4eaf3, #aab6c8);
+}
+.rk-pos.p3 {
+  color: #3a1d05;
+  background: linear-gradient(135deg, #f1b07a, #c27a3e);
+}
+.rk-ids {
+  display: grid;
+  gap: 0.1rem;
+}
+.rk-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.tbl tr.rk-win td {
+  background: rgba(var(--glow), 0.06);
+}
+.rk-prize {
+  padding: 0.9rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.rk-prize-h {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.rk-prize-h .grow {
+  flex: 1;
+}
+.rk-none {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  color: var(--text-3);
+  border: 1px dashed var(--line);
+}
