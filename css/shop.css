@@ -87,6 +87,37 @@
   background: linear-gradient(135deg, #3b7bff, #5a4bff);
   box-shadow: 0 4px 12px rgba(59, 123, 255, 0.4);
 }
+/* Promo del día: franja cálida en el borde superior de la tarjeta (el descuento y la marca de elegido bajan para no encimarse) */
+.pack-promo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: block;
+  padding: 0.24rem 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #3a1a00;
+  background: linear-gradient(135deg, #ffd36b, #ff9d3d);
+}
+.pack-promo .material-icons-round {
+  margin-right: 0.15rem;
+  font-size: 14px;
+  vertical-align: -3px;
+}
+.pack.is-promo {
+  padding-top: 2.8rem;
+  border-color: rgba(255, 176, 76, 0.55);
+}
+.pack.is-promo .pack-badge,
+.pack.is-promo.sel::after {
+  top: 34px;
+}
 .pack-gems {
   display: flex;
   align-items: center;
@@ -910,4 +941,202 @@
     flex: none;
     aspect-ratio: 16 / 10;
   }
+}
+
+/* ==========================================================================
+   Cuentas en venta (cuentas.html) · las publica el equipo desde el panel
+   ========================================================================== */
+.sale-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.1rem;
+}
+.sale {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(var(--glow), 0.07), transparent 55%), var(--surface);
+  transition:
+    transform 0.3s var(--ease),
+    border-color 0.25s,
+    box-shadow 0.3s;
+}
+.sale:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--glow), 0.5);
+  box-shadow: 0 18px 38px rgba(var(--glow), 0.16);
+}
+.sale-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+.sale-img {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 10 / 7;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.sale-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease);
+}
+.sale:hover .sale-img img {
+  transform: scale(1.05);
+}
+.sale-ph {
+  font-size: 54px;
+  color: var(--text-3);
+}
+/* Sobre la foto el fondo es siempre oscuro, así que los colores no cambian con el tema claro */
+.sale-img .chip {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(6, 10, 31, 0.78);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.sale-img .chip.ok {
+  color: #2fe3a2;
+}
+.sale-img .chip.warn {
+  color: #ffc65c;
+}
+.sale-n {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(6, 10, 31, 0.7);
+}
+.sale-n .material-icons-round {
+  font-size: 15px;
+}
+.sale-b {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.9rem 1.05rem 1.05rem;
+}
+.sale-b > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.02rem;
+}
+.sale-price {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.sale.sold {
+  opacity: 0.62;
+}
+.sale.sold .sale-img img {
+  filter: grayscale(1);
+}
+.sale.skeleton .sale-img {
+  animation: salePulse 1.3s ease-in-out infinite;
+}
+@keyframes salePulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.sale-empty {
+  grid-column: 1 / -1;
+}
+.sale-empty .btn + .btn {
+  margin-left: 0.5rem;
+}
+/* ficha de la cuenta */
+.sale-main {
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.sale-main img {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+}
+.sale-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+.sale-thumbs button {
+  flex: none;
+  width: 72px;
+  height: 54px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  opacity: 0.7;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s;
+}
+.sale-thumbs button.on,
+.sale-thumbs button:hover {
+  opacity: 1;
+  border-color: var(--accent);
+}
+.sale-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sale-desc {
+  margin-top: 0.9rem;
+  white-space: pre-line;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.sale-note {
+  margin-top: 0.7rem;
+  color: var(--text-3);
+}
+.sale-modal .modal-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.callout-note {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: 1rem 1.2rem;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+.callout-note .material-icons-round {
+  flex: none;
+  color: var(--ok);
 }

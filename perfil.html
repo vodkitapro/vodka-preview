@@ -49,7 +49,7 @@
               <button class="icon-btn" id="wc-eye" type="button" aria-label="Ocultar montos"><span class="material-icons-round">visibility</span></button>
             </div>
             <span class="pts"><span class="material-icons-round">stars</span><span><b class="num" id="wc-pts"></b> puntos</span></span>
-            <p class="tiny" style="margin-top:.7rem;color:rgba(255,255,255,.62)">Cada S/ 1 que recargas suma 10 puntos. Pronto podrás canjearlos por premios.</p>
+            <p class="tiny" id="wc-note" style="margin-top:.7rem;color:rgba(255,255,255,.62)">Cada S/ 1 que recargas suma puntos que luego puedes canjear por premios.</p>
             <div class="actions">
               <a class="btn btn-ice" href="recargar.html"><span class="material-icons-round">add_card</span>Recargar saldo</a>
               <a class="btn btn-ghost" href="diamantes.html"><span class="material-icons-round">diamond</span>Comprar diamantes</a>
@@ -57,6 +57,15 @@
           </section>
 
           <div class="stat-grid" id="stats"></div>
+
+          <section class="panel" id="canjes" hidden aria-labelledby="rw-title">
+            <div class="row-between" style="margin-bottom:1rem">
+              <h2 class="panel-title" id="rw-title" style="margin:0"><span class="material-icons-round">redeem</span>Canjear puntos</h2>
+              <span class="chip"><span class="material-icons-round">stars</span><b class="num" id="rw-pts">0</b> puntos</span>
+            </div>
+            <div class="rw-list" id="rw-list"></div>
+            <div id="rw-mine"></div>
+          </section>
 
           <section class="panel">
             <h2 class="panel-title"><span class="material-icons-round">insights</span>En qué gastas</h2>

@@ -102,13 +102,24 @@
     if (!id) return false;
     try {
       const [p, w, t] = await Promise.all([
-        sb.from('profiles').select('nick,cc,phone,ff_id,ff_nick,created_at').eq('id', id).maybeSingle(),
+        sb.from('profiles').select('nick,cc,phone,ff_id,ff_nick,created_at,blocked,tier,reseller_pct').eq('id', id).maybeSingle(),
         sb.from('wallets').select('balance,points').eq('user_id', id).maybeSingle(),
         sb.from('transactions').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(300),
       ]);
       if (p.error || w.error || t.error || !p.data || !w.data || uid() !== id) return false;
 
-      const user = { id, email: (cur.user && cur.user.email) || '', nick: p.data.nick, cc: p.data.cc, phone: p.data.phone, createdAt: Date.parse(p.data.created_at) };
+      /* blocked / tier / resellerPct solo sirven para MOSTRAR avisos y precios: el servidor decide en cada compra */
+      const user = {
+        id,
+        email: (cur.user && cur.user.email) || '',
+        nick: p.data.nick,
+        cc: p.data.cc,
+        phone: p.data.phone,
+        createdAt: Date.parse(p.data.created_at),
+        blocked: p.data.blocked === true,
+        tier: p.data.tier === 'revendedor' ? 'revendedor' : 'cliente',
+        resellerPct: Number(p.data.reseller_pct) || 0,
+      };
       const prev = store.get('user', null);
       store.set('user', user);
       saveWallet({ uid: id, balance: Number(w.data.balance), points: w.data.points, tx: t.data.map(mapTx) });
@@ -119,7 +130,7 @@
       /* Si lo escribió antes de entrar a su cuenta, se guarda en su perfil para no pedirlo otra vez */
       else if (!p.data.ff_id && local && local.id) saveFF({ ff_id: local.id, ff_nick: local.nick || null });
 
-      if (!prev || prev.id !== user.id || prev.nick !== user.nick || prev.cc !== user.cc || prev.phone !== user.phone) emit('vodka:auth', user);
+      if (!prev || prev.id !== user.id || prev.nick !== user.nick || prev.cc !== user.cc || prev.phone !== user.phone || !!prev.blocked !== user.blocked || prev.tier !== user.tier || prev.resellerPct !== user.resellerPct) emit('vodka:auth', user);
       return true;
     } catch (e) {
       return false;
@@ -417,12 +428,29 @@
   let catSig = '';
   let catAt = 0;
 
+  /* ¿La promo de esta fila está vigente ahora? (el servidor aplica la misma regla al cobrar) */
+  const promoOn = (r, now) =>
+    r.promo_price != null && Number(r.promo_price) > 0 && Number(r.promo_price) < Number(r.price_pen) && (!r.promo_until || Date.parse(r.promo_until) > now);
+  const promoInfo = (r) => ({ label: String(r.promo_label || '').trim().slice(0, 30), until: r.promo_until ? Date.parse(r.promo_until) : 0 });
+  let promoTimer = 0;
+  /* Cuando vence la primera promo, se vuelve a aplicar el catálogo sin esperar a la siguiente lectura */
+  function watchPromoEnd(rows) {
+    clearTimeout(promoTimer);
+    const now = Date.now();
+    const ends = rows.filter((r) => promoOn(r, now) && r.promo_until).map((r) => Date.parse(r.promo_until));
+    if (!ends.length) return;
+    promoTimer = setTimeout(() => {
+      if (applyCatalog(store.get('catalog', null))) emit('vodka:catalog');
+    }, Math.min(Math.min(...ends) - now + 400, 2147483000));
+  }
+
   /* Aplica las filas del catálogo sobre V.data. true si algo cambió respecto a lo ya aplicado. */
   function applyCatalog(rows) {
     if (!Array.isArray(rows) || !rows.length) return false;
     if (!rows.every((r) => r && typeof r.id === 'string' && Number(r.price_pen) > 0)) return false; // copia dañada: se ignora
+    const now = Date.now();
     const list = rows.slice().sort((a, b) => (a.id < b.id ? -1 : 1));
-    const sig = JSON.stringify(list);
+    const sig = JSON.stringify(list.map((r) => [r, promoOn(r, now)]));
     if (sig === catSig) return false;
     catSig = sig;
     const by = new Map(list.map((r) => [r.id, r]));
@@ -431,9 +459,19 @@
       const keep = FULL[k].filter((p) => by.has(p.id));
       keep.forEach((p) => {
         const r = by.get(p.id);
-        p.price = Number(r.price_pen);
-        if (r.old_pen != null && Number(r.old_pen) > p.price) p.old = Number(r.old_pen);
-        else delete p.old;
+        const regular = Number(r.price_pen);
+        const anchor = r.old_pen != null && Number(r.old_pen) > regular ? Number(r.old_pen) : 0;
+        /* con promo, lo tachado es el precio normal (o el «antes» si es más alto) y el precio es el de la promo */
+        if (promoOn(r, now)) {
+          p.price = Number(r.promo_price);
+          p.old = anchor || regular;
+          p.promo = promoInfo(r);
+        } else {
+          p.price = regular;
+          if (anchor) p.old = anchor;
+          else delete p.old;
+          delete p.promo;
+        }
       });
       D[k].splice(0, D[k].length, ...keep);
     });
@@ -441,7 +479,9 @@
       const r = by.get(k);
       const c = D[k];
       if (!r) return;
-      c.unit = Number(r.price_pen);
+      c.regular = Number(r.price_pen);
+      c.promo = promoOn(r, now) ? promoInfo(r) : null;
+      c.unit = c.promo ? Number(r.promo_price) : c.regular;
       if (r.min_qty > 0 && r.max_qty >= r.min_qty && r.step_qty > 0) {
         c.min = r.min_qty;
         c.max = r.max_qty;
@@ -450,13 +490,14 @@
         c.def = V.clamp(Math.round(c.def / c.step) * c.step, c.min, c.max);
       }
     });
+    watchPromoEnd(rows);
     return true;
   }
 
   async function refreshCatalog() {
     catAt = Date.now();
     try {
-      const { data, error } = await sb.from('catalog_items').select('id,kind,mode,price_pen,old_pen,min_qty,max_qty,step_qty').eq('active', true);
+      const { data, error } = await sb.from('catalog_items').select('id,kind,mode,price_pen,old_pen,min_qty,max_qty,step_qty,promo_price,promo_until,promo_label').eq('active', true);
       if (error || !Array.isArray(data) || !data.length) return false;
       store.set('catalog', data);
       if (applyCatalog(data)) V.ready(() => emit('vodka:catalog')); // cuando las pantallas ya registraron sus escuchas
@@ -469,9 +510,257 @@
     refresh: refreshCatalog,
     /* La ficha de js/data.js de un paquete (nombre, bono, imagen…) aunque esté oculto; el panel la usa */
     info: (id) => FULL.diamonds.concat(FULL.cards).find((p) => p.id === id) || null,
+    /* Promos vigentes (para la franja «Promo del día» de la portada) */
+    promos() {
+      const out = [];
+      const mk = (o) => out.push(Object.assign({ old: 0, label: '', until: 0 }, o));
+      D.diamonds.forEach((p) => p.promo && mk({ id: p.id, kind: 'diamonds', title: `${V.num(p.base + p.bonus)} Diamantes`, price: p.price, old: p.old, label: p.promo.label, until: p.promo.until, href: `diamantes.html?pack=${p.id}` }));
+      D.cards.forEach((p) => p.promo && mk({ id: p.id, kind: 'cards', title: p.name, price: p.price, old: p.old, label: p.promo.label, until: p.promo.until, href: `tarjetas.html?pack=${p.id}` }));
+      ['fragments', 'boxes'].forEach((k) => {
+        const c = D[k];
+        if (c.promo) mk({ id: k, kind: k, title: D.catalog[k].title, unit: true, price: c.unit, old: c.regular, label: c.promo.label, until: c.promo.until, href: D.catalog[k].page });
+      });
+      return out;
+    },
   };
   applyCatalog(store.get('catalog', null)); // al instante, con lo último que se supo
   refreshCatalog(); // y se confirma con el servidor
+
+  /* ------------------------------------------- datos de la tienda (contacto, pagos, avisos, mantenimiento)
+     Los edita el equipo en el panel (admin.html → Ajustes, Avisos, Mantenimiento) y son públicos. Igual que el
+     catálogo: la última lectura se guarda en el navegador (`vodka:site`) para arrancar al instante y se confirma con
+     el servidor. Aquí se actualiza V.site (avisos, redes, mantenimiento…) y V.config (lo que ya leen las pantallas:
+     WhatsApp, horario, límites de recarga, puntos por sol, USDT y métodos de pago). Mientras `config.demo` sea
+     true, lo que el negocio todavía no cargó se muestra con los datos de ejemplo de config.js; con `demo: false`
+     lo que falta simplemente no se muestra. */
+  const KEEP = {
+    whatsapp: Object.assign({}, CFG.whatsapp),
+    hours: CFG.hours,
+    topup: { min: CFG.topup.min, max: CFG.topup.max, presets: CFG.topup.presets.slice() },
+    pointsPerSol: CFG.pointsPerSol,
+    usdtToPen: CFG.usdtToPen,
+    payments: CFG.payments.map((m) => Object.assign({}, m)),
+  };
+  const text = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const phoneShown = (d) => (/^51\d{9}$/.test(d) ? `+51 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d ? '+' + d : '');
+  const PUBLIC = (path) => sb.storage.from('store').getPublicUrl(path).data.publicUrl;
+  let siteSig = '';
+  let siteAt = 0;
+
+  function applySite(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.settings || typeof raw.settings !== 'object') return false;
+    const sig = JSON.stringify(raw);
+    if (sig === siteSig) return false;
+    siteSig = sig;
+    const st = raw.settings;
+    const demo = !!CFG.demo;
+    const c = st.contact && typeof st.contact === 'object' ? st.contact : {};
+
+    /* WhatsApp y horario */
+    const wa = String(c.whatsapp == null ? '' : c.whatsapp).replace(/\D/g, '');
+    if (/^\d{8,15}$/.test(wa)) {
+      CFG.whatsapp.number = wa;
+      CFG.whatsapp.display = text(c.display, 40) || phoneShown(wa);
+    } else {
+      Object.assign(CFG.whatsapp, demo ? KEEP.whatsapp : { number: '', display: '' });
+    }
+    CFG.hours = text(c.hours, 100) || (demo ? KEEP.hours : '');
+
+    /* Redes: solo enlaces https y un correo con forma de correo */
+    const social = {};
+    ['instagram', 'tiktok', 'facebook', 'youtube', 'telegram'].forEach((k) => {
+      const l = V.safeLink(c[k]);
+      if (l && l.external) social[k] = l.href;
+    });
+    const mail = text(c.email, 100);
+    if (/^[^\s@<>"'`]+@[^\s@<>"'`]+\.[^\s@<>"'`]+$/.test(mail)) social.email = mail;
+    V.site.social = social;
+
+    /* Recargas, puntos y dólar. CFG.topup se actualiza en el mismo objeto: las pantallas ya lo tienen guardado. */
+    const t = st.topup && typeof st.topup === 'object' ? st.topup : {};
+    const lo = Number(t.min);
+    const hi = Number(t.max);
+    const ok = lo > 0 && hi >= lo;
+    CFG.topup.min = ok ? lo : KEEP.topup.min;
+    CFG.topup.max = ok ? hi : KEEP.topup.max;
+    const chips = (Array.isArray(t.presets) ? t.presets : []).map(Number).filter((n) => n >= CFG.topup.min && n <= CFG.topup.max);
+    CFG.topup.presets = chips.length ? chips : KEEP.topup.presets.filter((n) => n >= CFG.topup.min && n <= CFG.topup.max);
+    const pps = Number(st.points_per_sol);
+    CFG.pointsPerSol = st.points_per_sol != null && isFinite(pps) && pps >= 0 ? pps : KEEP.pointsPerSol;
+    const rate = Number(st.usdt_rate);
+    CFG.usdtToPen = rate > 0 ? rate : KEEP.usdtToPen;
+
+    /* Mantenimiento */
+    const m = st.maintenance && typeof st.maintenance === 'object' ? st.maintenance : {};
+    V.site.maintenance = {
+      on: m.on === true,
+      topups: m.topups === true,
+      cats: Array.isArray(m.cats) ? m.cats.filter((k) => typeof k === 'string') : [],
+      msg: text(m.msg, 300),
+    };
+
+    /* Métodos de pago activos. En la demo, el que aún no tiene datos muestra los de ejemplo de config.js. */
+    const sample = new Map(KEEP.payments.map((p) => [p.id, p]));
+    CFG.payments = (Array.isArray(raw.methods) ? raw.methods : []).map((r) => {
+      const cur = r.currency === 'USDT' ? 'USDT' : 'PEN';
+      const own = !!(text(r.account, 60) || r.qr_path);
+      const ex = !own && demo ? sample.get(r.id) : null;
+      return {
+        id: String(r.id),
+        name: text(r.name, 30) || String(r.id),
+        cur,
+        holder: ex ? ex.holder : text(r.holder, 60),
+        number: ex ? ex.number : text(r.account, 60),
+        instructions: text(r.instructions, 300),
+        qr: /^qr\/[A-Za-z0-9._-]{1,80}$/.test(r.qr_path || '') ? PUBLIC(r.qr_path) : '',
+        icon: /^[a-z0-9_]{2,30}$/.test(r.icon || '') ? r.icon : cur === 'USDT' ? 'currency_bitcoin' : 'smartphone',
+        sample: !!ex, // datos de ejemplo (solo en la demo)
+        ready: own || !!ex, // tiene a dónde pagar: sin eso no se ofrece
+      };
+    });
+
+    /* Avisos vigentes */
+    const now = Date.now();
+    V.site.announcements = (Array.isArray(raw.announcements) ? raw.announcements : [])
+      .filter((a) => (!a.starts_at || Date.parse(a.starts_at) <= now) && (!a.ends_at || Date.parse(a.ends_at) > now))
+      .slice(0, 3)
+      .map((a) => ({
+        id: String(a.id),
+        kind: ['info', 'promo', 'warning', 'success'].includes(a.kind) ? a.kind : 'info',
+        message: text(a.message, 200),
+        label: text(a.link_label, 30),
+        link: V.safeLink(a.link_url),
+      }))
+      .filter((a) => a.message);
+
+    V.site.accounts = Math.max(0, Number(raw.accounts) || 0);
+    return true;
+  }
+
+  async function refreshSite() {
+    siteAt = Date.now();
+    try {
+      const [s, m, a, n] = await Promise.all([
+        sb.from('store_settings').select('key,value'),
+        sb.from('payment_methods').select('id,name,currency,sort,holder,account,instructions,qr_path,icon').eq('active', true).order('sort'),
+        sb.from('announcements').select('id,kind,message,link_label,link_url,starts_at,ends_at').order('created_at', { ascending: false }).limit(5),
+        sb.from('sale_accounts').select('id', { count: 'exact', head: true }).neq('status', 'sold'),
+      ]);
+      if (s.error || m.error || a.error || !Array.isArray(s.data)) return false;
+      const raw = {
+        settings: Object.fromEntries(s.data.map((r) => [r.key, r.value])),
+        methods: m.data || [],
+        announcements: a.data || [],
+        accounts: n.error ? 0 : n.count || 0,
+      };
+      store.set('site', raw);
+      if (applySite(raw)) V.ready(() => emit('vodka:site')); // cuando las pantallas ya registraron sus escuchas
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  const siteCache = store.get('site', null);
+  const hadSite = applySite(siteCache); // al instante, con lo último que se supo
+  const firstSite = refreshSite(); // y se confirma con el servidor
+  V.site.refresh = refreshSite;
+  V.site.ready = siteCache && hadSite ? Promise.resolve() : Promise.race([firstSite, sleep(2500)]).then(() => {});
+
+  /* --------------------------------------------- premios, reseñas y cuentas en venta (lo público y lo propio) */
+  const call = async (fn, args) => {
+    try {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) return { ok: false, reason: error.message === 'no_session' ? 'session' : 'error' };
+      return data && typeof data === 'object' ? data : { ok: false, reason: 'error' };
+    } catch (e) {
+      return { ok: false, reason: 'network' };
+    }
+  };
+
+  V.rewards = {
+    /* Premios activos de la tienda (null si no se pudo leer) */
+    async list() {
+      try {
+        const { data, error } = await sb.from('rewards').select('id,name,description,cost_points,kind,value,stock').order('sort').order('cost_points');
+        if (error || !Array.isArray(data)) return null;
+        return data.map((r) => ({ id: r.id, name: r.name, description: r.description || '', cost: r.cost_points, kind: r.kind, value: r.value == null ? null : Number(r.value), stock: r.stock == null ? null : r.stock }));
+      } catch (e) {
+        return null;
+      }
+    },
+    /* Mis últimos canjes */
+    async mine() {
+      if (!uid()) return [];
+      try {
+        const { data, error } = await sb.from('reward_redemptions').select('id,reward_name,points,kind,value,player_id,coupon,status,note,created_at').order('created_at', { ascending: false }).limit(8);
+        if (error || !Array.isArray(data)) return null;
+        return data.map((r) => ({ id: r.id, name: r.reward_name, points: r.points, kind: r.kind, value: r.value == null ? null : Number(r.value), playerId: r.player_id || '', coupon: r.coupon || '', status: r.status, note: r.note || '', ts: Date.parse(r.created_at) }));
+      } catch (e) {
+        return null;
+      }
+    },
+    /* Canjea con los puntos de la persona. reason: blocked · reward · stock · points · player_id · session · network · error */
+    async redeem(id, player, reqId) {
+      if (!uid()) return { ok: false, reason: 'session' };
+      const r = await call('redeem_reward', { p_id: id, p_player: player || null, p_request: reqId || null });
+      if (r.ok) loadAll(); // saldo, puntos y el movimiento del canje
+      return r;
+    },
+  };
+
+  V.reviews = {
+    async list(limit) {
+      try {
+        const { data, error } = await sb.rpc('public_reviews', { p_limit: limit || 12 });
+        return error || !Array.isArray(data) ? null : data;
+      } catch (e) {
+        return null;
+      }
+    },
+    async stats() {
+      try {
+        const { data, error } = await sb.rpc('public_review_stats');
+        return error || !data || typeof data !== 'object' ? null : data;
+      } catch (e) {
+        return null;
+      }
+    },
+    /* La reseña que la persona ya dejó para ese pedido: { status, rating } o null si no hay (undefined si no se pudo saber) */
+    async forTx(txId) {
+      try {
+        const { data, error } = await sb.from('reviews').select('status,rating').eq('tx_id', txId).maybeSingle();
+        return error ? undefined : data || null;
+      } catch (e) {
+        return undefined;
+      }
+    },
+    /* reason: blocked · tx · rating · body · already · session · network · error */
+    submit(txId, rating, body) {
+      if (!uid()) return Promise.resolve({ ok: false, reason: 'session' });
+      return call('submit_review', { p_tx: txId, p_rating: rating, p_body: body });
+    },
+  };
+
+  const IMG = /^cuentas\/[A-Za-z0-9._-]{1,80}$/;
+  V.accounts = {
+    /* Cuentas en venta (disponibles, reservadas y vendidas); null si no se pudo leer */
+    async list() {
+      try {
+        const { data, error } = await sb.from('sale_accounts').select('id,title,description,price_pen,images,status').order('sort').order('created_at', { ascending: false });
+        if (error || !Array.isArray(data)) return null;
+        return data.map((r) => ({
+          id: r.id,
+          title: r.title,
+          description: r.description || '',
+          price: Number(r.price_pen),
+          status: ['available', 'reserved', 'sold'].includes(r.status) ? r.status : 'available',
+          images: (Array.isArray(r.images) ? r.images : []).filter((x) => typeof x === 'string' && IMG.test(x)).map(PUBLIC),
+        }));
+      } catch (e) {
+        return null;
+      }
+    },
+  };
 
   /* ------------------------------------------------------------ arranque y avisos */
   sb.auth.onAuthStateChange((event, session) => {
@@ -522,7 +811,14 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastSync > 15000) sync();
     if (document.visibilityState === 'visible' && Date.now() - catAt > 60000) refreshCatalog(); // por si el equipo cambió precios
+    if (document.visibilityState === 'visible' && Date.now() - siteAt > 60000) refreshSite(); // avisos, mantenimiento, datos de pago
   });
+  /* Con la pestaña abierta mucho rato, avisos y mantenimiento se revisan de vez en cuando */
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - siteAt > 180000) refreshSite();
+    if (Date.now() - catAt > 180000) refreshCatalog();
+  }, 60000);
   setInterval(() => {
     const w = wallet._get();
     if (w && w.tx.some((t) => t.status === 'pending') && Date.now() - lastSync > 40000) sync();

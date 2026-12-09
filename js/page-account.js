@@ -40,7 +40,17 @@
     cards: { icon: 'card_membership', name: 'Tarjetas y pase' },
   };
   const statusLabel = (tx) =>
-    tx.status === 'ok' ? (tx.type === 'topup' ? 'Acreditada' : 'Completada') : tx.status === 'pending' ? (tx.type === 'topup' ? 'En revisión' : 'En proceso') : 'Rechazada';
+    tx.type === 'adjust'
+      ? 'Aplicado'
+      : tx.status === 'ok'
+      ? tx.type === 'topup'
+        ? 'Acreditada'
+        : 'Completada'
+      : tx.status === 'pending'
+      ? tx.type === 'topup'
+        ? 'En revisión'
+        : 'En proceso'
+      : 'Rechazada';
   /* Lo recargado cuenta cuando se acredita; lo gastado cuenta apenas se descuenta el saldo (salvo que se rechace y se devuelva) */
   const credited = () => wallet.history().filter((t) => t.type === 'topup' && t.status === 'ok');
   const spent = () => wallet.history().filter((t) => t.type === 'purchase' && t.status !== 'rejected');
@@ -48,13 +58,20 @@
 
   /* Fila de movimiento (se abre como comprobante al tocarla) */
   function txRow(tx) {
-    const isIn = tx.type === 'topup';
-    const icon = isIn ? 'account_balance_wallet' : (PROD[tx.product] || {}).icon || 'shopping_bag';
-    const sub = isIn ? `${esc(tx.method)} · ${esc(V.ago(tx.ts))}` : `ID ${esc(V.maskId(tx.playerId))} · ${esc(V.ago(tx.ts))}`;
+    /* Los ajustes del equipo y los canjes pueden sumar o restar saldo y/o puntos */
+    const adj = tx.type === 'adjust';
+    const isIn = tx.type === 'topup' || (adj && tx.amount > 0) || (adj && !tx.amount && tx.points > 0);
+    const icon = adj ? (tx.method === 'Canje' ? 'redeem' : 'tune') : isIn ? 'account_balance_wallet' : (PROD[tx.product] || {}).icon || 'shopping_bag';
+    const sub = adj
+      ? `${tx.method === 'Canje' ? 'Canje de puntos' : 'Ajuste del equipo'} · ${esc(V.ago(tx.ts))}`
+      : isIn
+      ? `${esc(tx.method)} · ${esc(V.ago(tx.ts))}`
+      : `ID ${esc(V.maskId(tx.playerId))} · ${esc(V.ago(tx.ts))}`;
+    const amount = adj && !tx.amount ? `${tx.points > 0 ? '+' : '−'}${num(Math.abs(tx.points))} pts` : `${isIn ? '+' : '−'}${money(Math.abs(tx.amount))}`;
     return `<button type="button" class="tx ${isIn ? 'in' : ''}" data-tx="${esc(tx.id)}">
       <span class="ico"><span class="material-icons-round">${icon}</span></span>
       <span class="t"><b>${esc(tx.title)}</b><small>${sub}</small></span>
-      <span class="a"><b class="amt">${isIn ? '+' : '−'}${money(Math.abs(tx.amount))}</b><span class="chip ${statusTone(tx)}">${statusLabel(tx)}</span></span>
+      <span class="a"><b class="amt">${amount}</b><span class="chip ${statusTone(tx)}">${statusLabel(tx)}</span></span>
     </button>`;
   }
   const empty = (icon, title, text, cta) =>
@@ -66,17 +83,109 @@
     const tx = wallet.find(b.dataset.tx);
     if (!tx) return;
     const topup = tx.type === 'topup';
-    const T = {
-      pending: topup
-        ? ['Comprobante en revisión', 'Estamos validando tu pago. Te avisaremos por WhatsApp cuando se acredite.', 'schedule', 'warn']
-        : ['Pedido en proceso', 'Ya descontamos tu saldo y estamos entregando tu pedido. Te avisaremos por WhatsApp cuando llegue.', 'schedule', 'warn'],
-      rejected: topup
-        ? ['Recarga rechazada', 'No pudimos validar este pago. Si crees que es un error, escríbenos por WhatsApp con tu comprobante.', 'info', 'warn']
-        : ['Pedido rechazado', 'No pudimos entregar este pedido y te devolvimos el saldo. Escríbenos por WhatsApp si tienes dudas.', 'info', 'warn'],
-      ok: ['Comprobante', 'Este es el comprobante de tu movimiento.', 'check', 'ok'],
-    }[tx.status] || ['Comprobante', 'Este es el comprobante de tu movimiento.', 'check', 'ok'];
-    ui.voucher(tx, { history: false, title: T[0], sub: T[1], icon: T[2], tone: T[3] });
+    const T =
+      tx.type === 'adjust'
+        ? [
+            'Movimiento de tu cuenta',
+            tx.method === 'Canje' ? 'Este es el comprobante de tu canje de puntos.' : 'El equipo ajustó tu saldo o tus puntos. Si tienes dudas, escríbenos.',
+            tx.method === 'Canje' ? 'redeem' : 'tune',
+            'ok',
+          ]
+        : {
+            pending: topup
+              ? ['Comprobante en revisión', 'Estamos validando tu pago. Te avisaremos por WhatsApp cuando se acredite.', 'schedule', 'warn']
+              : ['Pedido en proceso', 'Ya descontamos tu saldo y estamos entregando tu pedido. Te avisaremos por WhatsApp cuando llegue.', 'schedule', 'warn'],
+            rejected: topup
+              ? ['Recarga rechazada', 'No pudimos validar este pago. Si crees que es un error, escríbenos por WhatsApp con tu comprobante.', 'info', 'warn']
+              : ['Pedido rechazado', 'No pudimos entregar este pedido y te devolvimos el saldo. Escríbenos por WhatsApp si tienes dudas.', 'info', 'warn'],
+            ok: ['Comprobante', 'Este es el comprobante de tu movimiento.', 'check', 'ok'],
+          }[tx.status] || ['Comprobante', 'Este es el comprobante de tu movimiento.', 'check', 'ok'];
+    /* Un pedido entregado se puede reseñar (solo con Supabase: la reseña la revisa el equipo antes de publicarse) */
+    const review = !!V.reviews && tx.type === 'purchase' && tx.status === 'ok';
+    ui.voucher(tx, {
+      history: false,
+      title: T[0],
+      sub: T[1],
+      icon: T[2],
+      tone: T[3],
+      extra: review ? { label: 'Dejar reseña', kind: 'ice', icon: 'rate_review', value: 'review' } : null,
+    }).then((v) => v === 'review' && reviewFlow(tx));
   });
+
+  /* ------------------------------------------------------------------ reseñas */
+  const REVIEW_ERR = {
+    blocked: 'Tu cuenta está suspendida: por ahora no puedes dejar reseñas.',
+    tx: 'Solo puedes reseñar pedidos tuyos que ya se entregaron.',
+    rating: 'Elige de 1 a 5 estrellas.',
+    body: 'Cuéntanos un poco más: escribe al menos 3 letras.',
+    already: 'Ya dejaste una reseña de este pedido. ¡Gracias!',
+    session: 'Tu sesión venció. Inicia sesión otra vez para continuar.',
+    network: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.',
+    error: 'No pudimos enviar tu reseña. Inténtalo de nuevo en unos segundos.',
+  };
+  async function reviewFlow(tx, draft) {
+    if (!draft) {
+      const mine = await V.reviews.forTx(tx.id);
+      if (mine) {
+        const msg = mine.status === 'approved' ? 'Ya se muestra en la tienda. ¡Gracias por contarnos!' : mine.status === 'hidden' ? 'El equipo decidió no publicarla.' : 'El equipo la está revisando y pronto se publicará. ¡Gracias!';
+        return ui.dialog({ icon: 'check', tone: 'ok', title: 'Ya dejaste tu reseña', sub: msg, actions: [{ label: 'Listo', kind: 'primary', value: true }] });
+      }
+    }
+    const d = Object.assign({ rating: 0, body: '' }, draft);
+    const send = await ui.dialog({
+      icon: 'rate_review',
+      title: 'Cuéntanos cómo te fue',
+      sub: `Tu compra: <b>${esc(tx.title)}</b>. El equipo revisa tu reseña antes de publicarla y solo mostramos las primeras letras de tu nombre.`,
+      html: `<div class="rv-stars" id="rv-stars" role="radiogroup" aria-label="Calificación">${[1, 2, 3, 4, 5]
+        .map((i) => `<button type="button" class="rv-star" data-v="${i}" role="radio" aria-checked="false" aria-label="${i} de 5"><span class="material-icons-round">star</span></button>`)
+        .join('')}</div>
+        <div class="field" style="margin-top:1rem"><label for="rv-body">Tu opinión</label>
+          <textarea class="input" id="rv-body" rows="4" maxlength="300" placeholder="¿Llegó rápido? ¿Todo salió bien?"></textarea>
+          <span class="hint" id="rv-count">0 / 300</span></div>`,
+      actions: [
+        { label: 'Cancelar', kind: 'ghost', value: false },
+        { label: 'Enviar reseña', kind: 'primary', icon: 'send', value: true, disabled: true },
+      ],
+      onOpen(w) {
+        const stars = $$('.rv-star', w);
+        const body = $('#rv-body', w);
+        const go = $('[data-i="1"]', w);
+        const paint = () => {
+          stars.forEach((b) => {
+            const on = +b.dataset.v <= d.rating;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', String(+b.dataset.v === d.rating));
+          });
+          $('#rv-count', w).textContent = `${body.value.length} / 300`;
+          d.body = body.value;
+          go.disabled = !(d.rating >= 1 && body.value.trim().length >= 3);
+        };
+        stars.forEach((b) =>
+          b.addEventListener('click', () => {
+            d.rating = +b.dataset.v;
+            paint();
+          })
+        );
+        body.addEventListener('input', paint);
+        body.value = d.body;
+        paint();
+      },
+    });
+    if (!send) return;
+    const r = await V.reviews.submit(tx.id, d.rating, d.body.trim());
+    if (r.ok) {
+      return ui.dialog({
+        icon: 'favorite',
+        tone: 'ok',
+        title: '¡Gracias por tu reseña!',
+        sub: 'El equipo la revisa y, si todo está bien, aparece en la portada de la tienda.',
+        actions: [{ label: 'Listo', kind: 'primary', value: true }],
+      });
+    }
+    ui.toast(REVIEW_ERR[r.reason] || REVIEW_ERR.error, 'err');
+    if (['network', 'error', 'body', 'rating'].includes(r.reason)) return reviewFlow(tx, d); // se vuelve a abrir con lo escrito
+    if (r.reason === 'session') auth.require();
+  }
 
   /* Ojo para ocultar montos (panel e historial) */
   function bindEye(btn) {
@@ -101,12 +210,18 @@
       $('#acc-ini').textContent = (u.nick || 'J').trim().charAt(0).toUpperCase();
       $('#acc-nick').textContent = u.nick;
       const since = new Date(u.createdAt || Date.now()).toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
-      $('#acc-sub').textContent = `${u.email || 'Cuenta de demostración'} · Miembro desde ${since}`;
+      const rp = V.account.resellerPct();
+      $('#acc-sub').textContent = `${u.email || 'Cuenta de demostración'} · Miembro desde ${since}${rp ? ` · Revendedor: −${rp} % en tus compras` : ''}`;
     };
 
     function renderWallet() {
       $('#wc-bal').textContent = money(wallet.balance());
       $('#wc-pts').textContent = num(wallet.points());
+      /* Los puntos por sol los define el negocio en el panel (0 = sin puntos) */
+      const pps = CFG.pointsPerSol;
+      const note = $('#wc-note');
+      note.hidden = !(pps > 0);
+      note.textContent = `Cada S/ 1 que recargas suma ${num(pps)} puntos. ${RW.list && RW.list.length ? 'Cámbialos por premios en «Canjear puntos».' : 'Pronto podrás canjearlos por premios.'}`;
     }
     function renderStats() {
       const top = credited();
@@ -240,16 +355,145 @@
       ui.toast(V.live ? 'Contraseña actualizada' : 'Contraseña actualizada (demo)', 'ok');
     });
 
+    /* ---- Canjear puntos: los premios los arma el equipo en el panel (solo con Supabase) ---- */
+    const RW = { list: null, mine: null, busy: false };
+    const RW_ICON = { balance: 'account_balance_wallet', coupon: 'sell', manual: 'redeem' };
+    const RW_STATE = { pending: ['warn', 'En revisión'], ok: ['ok', 'Listo'], rejected: ['danger', 'Devuelto'] };
+    const rwWhat = (r) => (r.kind === 'balance' ? `Suma ${pen(r.value)} a tu saldo` : r.kind === 'coupon' ? `Cupón de ${num(r.value)} % para tu próxima compra` : 'Lo entregamos a tu ID de Free Fire');
+    const RW_ERR = {
+      blocked: 'Tu cuenta está suspendida: por ahora no puedes canjear. Escríbenos y lo revisamos.',
+      reward: 'Ese premio ya no está disponible.',
+      stock: 'Ese premio se acabó. Elige otro.',
+      points: 'Todavía no te alcanzan los puntos.',
+      player_id: 'Revisa tu ID de Free Fire: debe tener entre 7 y 12 dígitos.',
+      session: 'Tu sesión venció. Inicia sesión otra vez para continuar.',
+      network: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.',
+      error: 'No pudimos canjear. Inténtalo de nuevo en unos segundos.',
+    };
+    function renderRewards() {
+      const box = $('#canjes');
+      if (!box || !V.rewards) return;
+      const has = !!RW.list && (RW.list.length > 0 || (RW.mine && RW.mine.length > 0));
+      box.hidden = !has;
+      if (!has) return;
+      const pts = wallet.points();
+      const blocked = V.account.blocked();
+      $('#rw-pts').textContent = num(pts);
+      $('#rw-list').innerHTML = RW.list.length
+        ? RW.list
+            .map((r) => {
+              const lack = Math.max(0, r.cost - pts);
+              const btn =
+                r.stock === 0
+                  ? '<button class="btn btn-ghost btn-sm" type="button" disabled>Agotado</button>'
+                  : blocked
+                  ? '<button class="btn btn-ghost btn-sm" type="button" disabled>No disponible</button>'
+                  : lack
+                  ? `<button class="btn btn-ghost btn-sm" type="button" disabled>Te faltan ${num(lack)}</button>`
+                  : `<button class="btn btn-ice btn-sm" type="button" data-rw="${esc(r.id)}">Canjear</button>`;
+              const low = r.stock != null && r.stock > 0 && r.stock <= 5 ? `<span class="chip warn">Quedan ${r.stock}</span>` : '';
+              return `<article class="rw${lack || r.stock === 0 ? ' off' : ''}">
+                <span class="ico"><span class="material-icons-round">${RW_ICON[r.kind] || 'redeem'}</span></span>
+                <div class="t"><b>${esc(r.name)}</b><small>${esc(r.description || rwWhat(r))}</small>${r.description ? `<small class="what">${esc(rwWhat(r))}</small>` : ''}${low}</div>
+                <div class="go"><span class="cost"><b class="num">${num(r.cost)}</b> pts</span>${btn}</div>
+              </article>`;
+            })
+            .join('')
+        : empty('redeem', 'No hay premios por ahora', 'El equipo todavía no publicó premios para canjear.');
+      $('#rw-mine').innerHTML =
+        RW.mine && RW.mine.length
+          ? `<h3 class="rw-sub">Mis canjes</h3>` +
+            RW.mine
+              .map((m) => {
+                const st = RW_STATE[m.status] || RW_STATE.ok;
+                const label = m.status === 'ok' && m.kind === 'manual' ? 'Entregado' : st[1];
+                const code = m.coupon && m.status === 'ok' ? `<button class="rw-code" type="button" data-copy="${esc(m.coupon)}" aria-label="Copiar cupón ${esc(m.coupon)}"><span class="material-icons-round">content_copy</span>${esc(m.coupon)}</button>` : '';
+                return `<div class="rw-row"><div><b>${esc(m.name)}</b><small>−${num(m.points)} pts · ${esc(V.ago(m.ts))}${m.note ? ' · ' + esc(m.note) : ''}</small></div>${code}<span class="chip ${st[0]}">${label}</span></div>`;
+              })
+              .join('')
+          : '';
+    }
+    async function loadRewards() {
+      if (!V.rewards) return;
+      const [list, mine] = await Promise.all([V.rewards.list(), V.rewards.mine()]);
+      if (list) RW.list = list;
+      if (mine) RW.mine = mine;
+      renderRewards();
+      renderWallet();
+      if (location.hash === '#canjes' && !$('#canjes').hidden) $('#canjes').scrollIntoView({ block: 'start' });
+    }
+    async function redeem(r) {
+      if (RW.busy) return;
+      const saved = V.ff.get();
+      const ask = r.kind === 'manual';
+      let player = '';
+      const ok = await ui.dialog({
+        icon: 'redeem',
+        title: `¿Canjear «${esc(r.name)}»?`,
+        sub: `Se descuentan <b>${num(r.cost)} puntos</b> de tus ${num(wallet.points())}. ${esc(rwWhat(r))}.`,
+        html: ask
+          ? `<div class="field"><label for="rw-id">Tu ID de Free Fire</label><input class="input" id="rw-id" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Ej: 123456789"><span class="hint">De 7 a 12 dígitos. El premio se entrega a este ID.</span></div>`
+          : '',
+        actions: [
+          { label: 'Cancelar', kind: 'ghost', value: false },
+          { label: `Canjear ${num(r.cost)} puntos`, kind: 'primary', icon: 'redeem', value: true, disabled: ask },
+        ],
+        onOpen(w) {
+          if (!ask) return;
+          const i = $('#rw-id', w);
+          const go = $('[data-i="1"]', w);
+          const check = () => {
+            i.value = i.value.replace(/\D/g, '').slice(0, 12);
+            player = i.value;
+            go.disabled = player.length < 7;
+          };
+          i.value = saved && saved.id ? String(saved.id) : '';
+          i.addEventListener('input', check);
+          check();
+        },
+      });
+      if (!ok) return;
+      RW.busy = true;
+      const res = await V.rewards.redeem(r.id, player, V.newId());
+      RW.busy = false;
+      if (!res.ok) {
+        ui.toast(res.reason === 'points' && res.missing ? `Te faltan ${num(res.missing)} puntos para este premio.` : RW_ERR[res.reason] || RW_ERR.error, 'err');
+        if (res.reason === 'session') return auth.require();
+        return loadRewards();
+      }
+      const done = (sub, extra) => ui.dialog({ icon: 'celebration', tone: 'ok', title: '¡Canje listo!', sub, html: extra || '', actions: [{ label: 'Listo', kind: 'primary', value: true }], onOpen: (w) => w.addEventListener('click', (e) => { const c = e.target.closest('[data-copy]'); if (c) ui.copy(c.dataset.copy, 'Cupón copiado'); }) });
+      if (res.coupon) {
+        await done('Este es tu cupón de un solo uso. Pégalo en el paso «Cupón» al comprar; vale 30 días.', `<div class="kv voucher"><div><span class="k">Tu cupón</span><span class="v">${esc(res.coupon)} <button type="button" class="copy-btn" data-copy="${esc(res.coupon)}" aria-label="Copiar cupón"><span class="material-icons-round" style="font-size:16px;color:var(--accent)">content_copy</span></button></span></div></div>`);
+      } else if (r.kind === 'balance') {
+        await done(`Sumamos ${pen(r.value)} a tu saldo. Ya puedes usarlo en tu próxima compra.`);
+      } else {
+        await done('Recibimos tu canje. El equipo lo revisa y lo entrega a tu ID de Free Fire; te avisaremos por WhatsApp.');
+      }
+      loadRewards();
+    }
+    if ($('#canjes') && V.rewards) {
+      $('#canjes').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-copy]');
+        if (c) return ui.copy(c.dataset.copy, 'Cupón copiado');
+        const b = e.target.closest('[data-rw]');
+        const r = b && !b.disabled && RW.list && RW.list.find((x) => x.id === b.dataset.rw);
+        if (r) redeem(r);
+      });
+    }
+
     const all = () => {
       head();
       renderWallet();
       renderStats();
       renderSpend();
       renderRecent();
+      renderRewards();
     };
     all();
     fillForm();
     renderFF();
+    loadRewards();
+    document.addEventListener('vodka:site', renderWallet);
     document.addEventListener('vodka:wallet', all);
     document.addEventListener('vodka:currency', all);
     document.addEventListener('vodka:auth', head);
@@ -263,8 +507,16 @@
     const params = new URLSearchParams(location.search);
     const next = auth.safeNext(params.get('next'), '');
     const S = { amt: 0, raw: '', method: null, file: null, url: '', busy: false, req: null, reqKey: null };
-    const methodOf = (id) => CFG.payments.find((p) => p.id === id);
+    /* Solo se ofrecen los métodos que ya tienen a dónde pagar (los carga el negocio en el panel → Ajustes) */
+    const methodOf = (id) => V.site.methods().find((p) => p.id === id);
     const valid = () => S.amt >= T.min && S.amt <= T.max;
+    /* Por qué no se puede recargar ahora (null si se puede): cuenta suspendida o recargas en pausa */
+    const gate = () => {
+      if (V.account.blocked()) return { icon: 'block', title: 'Tu cuenta está suspendida', text: 'Por ahora no puedes recargar. Escríbenos y lo revisamos.' };
+      const p = V.site.paused('topup');
+      if (p && !p.bypass) return { icon: 'construction', title: p.all ? 'Tienda en mantenimiento' : 'Recargas en pausa', text: V.site.pauseNote('topup') };
+      return null;
+    };
     const usdt = () => Math.ceil((S.amt / CFG.usdtToPen) * 100) / 100;
     const toPay = () => {
       const m = methodOf(S.method);
@@ -285,20 +537,34 @@
       upload: 'No pudimos subir tu comprobante. Prueba con una imagen más liviana o inténtalo de nuevo.',
       receipt: 'No pudimos registrar tu comprobante. Vuelve a subirlo e inténtalo otra vez.',
       session: 'Tu sesión venció. Inicia sesión otra vez para continuar.',
+      blocked: 'Tu cuenta está suspendida: por ahora no puedes recargar. Escríbenos y lo revisamos.',
+      maintenance: () => V.site.pauseNote('topup'),
       network: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.',
       error: 'No pudimos enviar tu recarga. Inténtalo de nuevo en unos segundos.',
     };
 
-    $('#min-chip').textContent = pen(T.min);
-    $('#amt-chips').innerHTML = T.presets.map((p) => `<button class="qchip" type="button" data-amt="${p}" aria-pressed="false">S/ ${p}</button>`).join('');
-    $('#methods').innerHTML = CFG.payments
-      .map(
-        (m) => `<button class="method" type="button" data-id="${m.id}" aria-pressed="false">
-          <span class="logo"><span class="material-icons-round">${m.icon}</span></span>
+    /* Los límites, los montos rápidos y los métodos los cambia el negocio desde el panel: se dibujan con lo vigente */
+    function paintAmounts() {
+      $('#min-chip').textContent = pen(T.min);
+      $('#amt-chips').innerHTML = T.presets.map((p) => `<button class="qchip" type="button" data-amt="${p}" aria-pressed="false">S/ ${p}</button>`).join('');
+    }
+    function paintMethods() {
+      const list = V.site.methods();
+      $('#methods').innerHTML = list.length
+        ? list
+            .map(
+              (m) => `<button class="method" type="button" data-id="${esc(m.id)}" aria-pressed="false">
+          <span class="logo"><span class="material-icons-round">${esc(m.icon)}</span></span>
           <b>${esc(m.name)}</b><small>${m.cur === 'USDT' ? 'Pago en USDT' : 'Pago en soles'}</small>
         </button>`
-      )
-      .join('');
+            )
+            .join('')
+        : `<div class="empty" style="grid-column:1/-1"><span class="material-icons-round">account_balance</span><b>Aún no hay métodos de pago</b><span class="tiny">El negocio los está configurando.${V.hasWhatsApp() ? ' Escríbenos y te ayudamos a recargar.' : ' Vuelve en un rato.'}</span>${V.hasWhatsApp() ? `<a class="btn btn-wa btn-sm" href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 quiero recargar saldo')}" target="_blank" rel="noopener"><span class="material-icons-round">chat</span>Escribir por WhatsApp</a>` : ''}</div>`;
+      const names = list.map((m) => m.name);
+      $('#topup-lead').textContent = `Elige el monto, paga ${names.length ? 'con ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' o ' + names[names.length - 1] : names[0]) : 'con tu método de pago'} y sube tu comprobante. Tu saldo queda listo para comprar cuando quieras.`;
+    }
+    paintAmounts();
+    paintMethods();
 
     /* ---- render ---- */
     function renderPay() {
@@ -310,23 +576,35 @@
         return;
       }
       const isUsdt = m.cur === 'USDT';
+      const amtLabel = esc(toPay());
       box.innerHTML = `
-        <div class="pay-grid">
-          <div class="qr-box"><span class="material-icons-round">qr_code_2</span>QR de ${esc(m.name)}<br>por definir</div>
+        <div class="pay-grid${m.qr || m.sample ? '' : ' no-qr'}">
+          ${
+            m.qr
+              ? `<a class="qr-box has-img" href="${esc(m.qr)}" target="_blank" rel="noopener" aria-label="Ver el QR de ${esc(m.name)} más grande"><img src="${esc(m.qr)}" alt="QR de ${esc(m.name)}" width="176" height="176" decoding="async"></a>`
+              : m.sample
+              ? `<div class="qr-box"><span class="material-icons-round">qr_code_2</span>QR de ${esc(m.name)}<br>por definir</div>`
+              : ''
+          }
           <div class="copy-list">
-            <div class="copy-row"><div><small>Titular</small><b>${esc(m.holder)}</b></div></div>
-            <div class="copy-row"><div><small>${isUsdt ? 'Pay ID' : 'Número de ' + esc(m.name)}</small><b>${esc(m.number)}</b></div>
-              <button class="icon-btn" type="button" data-copy="${esc(m.number)}" aria-label="Copiar"><span class="material-icons-round">content_copy</span></button></div>
-            <div class="copy-row"><div><small>Monto exacto a pagar</small><b>${esc(toPay())}</b></div>
+            ${m.holder ? `<div class="copy-row"><div><small>Titular</small><b>${esc(m.holder)}</b></div></div>` : ''}
+            ${
+              m.number
+                ? `<div class="copy-row"><div><small>${isUsdt ? 'Pay ID o dirección' : 'Número de ' + esc(m.name)}</small><b>${esc(m.number)}</b></div>
+              <button class="icon-btn" type="button" data-copy="${esc(m.number)}" aria-label="Copiar"><span class="material-icons-round">content_copy</span></button></div>`
+                : ''
+            }
+            <div class="copy-row"><div><small>Monto exacto a pagar</small><b>${amtLabel}</b></div>
               <button class="icon-btn" type="button" data-copy="${isUsdt ? usdt().toFixed(2) : S.amt.toFixed(2)}" aria-label="Copiar monto"><span class="material-icons-round">content_copy</span></button></div>
           </div>
         </div>
+        ${m.instructions ? `<p class="pay-note"><span class="material-icons-round">info</span><span>${esc(m.instructions)}</span></p>` : ''}
         <ol class="howto">
-          <li>Abre ${esc(m.name)} y envía exactamente <b>${esc(toPay())}</b> a los datos de arriba.</li>
+          <li>Abre ${esc(m.name)} y envía exactamente <b>${amtLabel}</b>${m.qr || m.number ? ` ${m.qr && m.number ? 'al QR o a los datos' : m.qr ? 'al QR' : 'a los datos'} de arriba` : ''}.</li>
           <li>Toma una captura del comprobante de pago.</li>
           <li>Súbela en el paso 3 y pulsa «Enviar comprobante».</li>
         </ol>
-        ${CFG.demo ? '<div class="warn-note" style="margin-top:0"><span class="material-icons-round">info</span><span>Datos de ejemplo: el negocio debe configurar su titular, número y QR reales.</span></div>' : ''}`;
+        ${m.sample ? '<div class="warn-note" style="margin-top:0"><span class="material-icons-round">info</span><span>Datos de ejemplo: el negocio debe configurar su titular, número y QR reales.</span></div>' : ''}`;
       box.classList.add('show');
     }
     function renderSummary() {
@@ -338,11 +616,12 @@
         line('Monto', ok ? pen(S.amt) : dash) +
         line('Método', m ? esc(m.name) : dash) +
         (ok && m && m.cur === 'USDT' ? line('Pagas', esc(toPay())) : '') +
-        line('Puntos', ok ? '+' + num(Math.floor(S.amt * CFG.pointsPerSol)) : dash) +
+        (CFG.pointsPerSol > 0 ? line('Puntos', ok ? '+' + num(Math.floor(S.amt * CFG.pointsPerSol)) : dash) : '') +
         line('Comprobante', S.file ? '<span class="chip ok"><span class="material-icons-round">check</span>Listo</span>' : '<span class="muted">Falta</span>');
       $('#sum-total').textContent = pen(ok ? S.amt : 0);
       const h = $('#send-hint');
-      const hint = !ok ? 'Indica el monto que quieres recargar.' : !m ? 'Elige cómo vas a pagar.' : !S.file ? 'Sube la captura de tu pago.' : '';
+      const g = gate();
+      const hint = g ? g.text : !ok ? 'Indica el monto que quieres recargar.' : !m ? 'Elige cómo vas a pagar.' : !S.file ? 'Sube la captura de tu pago.' : '';
       h.textContent = hint;
       h.className = 'field-msg center' + (hint ? ' warn' : '');
     }
@@ -361,8 +640,10 @@
         msg.textContent = '';
         msg.className = 'field-msg center';
       }
-      $('#pts-note').textContent = ok ? `Ganas ${num(Math.floor(S.amt * CFG.pointsPerSol))} puntos con esta recarga` : `Cada S/ 1 que recargas suma ${CFG.pointsPerSol} puntos`;
-      setLocked($('#step-method'), !ok);
+      const pn = $('#pts-note').closest('.pts-note');
+      pn.hidden = !(CFG.pointsPerSol > 0);
+      $('#pts-note').textContent = ok ? `Ganas ${num(Math.floor(S.amt * CFG.pointsPerSol))} puntos con esta recarga` : `Cada S/ 1 que recargas suma ${num(CFG.pointsPerSol)} puntos`;
+      setLocked($('#step-method'), !ok && V.site.methods().length > 0); // sin métodos no hay nada que esperar: se ve el aviso completo
       setLocked($('#step-proof'), !(ok && S.method));
       $$('#methods .method').forEach((b) => {
         const on = b.dataset.id === S.method;
@@ -472,6 +753,8 @@
     const sendBtn = $('#send');
     async function send() {
       if (S.busy) return;
+      const g = gate();
+      if (g) return ui.dialog({ icon: g.icon, tone: 'warn', title: g.title, sub: esc(g.text), actions: [{ label: 'Entendido', kind: 'primary', value: true }] });
       if (!valid()) {
         ui.toast('Indica un monto válido para continuar.', 'err');
         return goto('#step-amt');
@@ -506,6 +789,10 @@
           ui.toast(TOPUP_ERR.session, 'err');
           return auth.require();
         }
+        if (res.reason === 'maintenance' || res.reason === 'blocked') {
+          V.site.refresh(); // por si el equipo ya cambió algo
+          V.wallet.refresh();
+        }
         const e = TOPUP_ERR[res.reason] || TOPUP_ERR.error;
         return ui.toast(typeof e === 'function' ? e() : e, 'err');
       }
@@ -538,6 +825,19 @@
     renderBal();
     document.addEventListener('vodka:wallet', renderBal);
     document.addEventListener('vodka:currency', renderBal);
+    /* El negocio cambió métodos, límites o mantenimiento en el panel mientras la pantalla estaba abierta */
+    document.addEventListener('vodka:site', () => {
+      paintAmounts();
+      paintMethods();
+      if (S.method && !methodOf(S.method)) S.method = null;
+      if (S.amt && S.amt > T.max) {
+        S.amt = T.max;
+        S.raw = String(S.amt);
+        amt.value = S.raw;
+      }
+      render();
+    });
+    document.addEventListener('vodka:auth', render);
   }
 
   /* ======================================================================
@@ -621,7 +921,7 @@
       const rows = [['ID', 'Fecha', 'Tipo', 'Concepto', 'Monto (S/)', 'Estado', 'Método', 'ID de jugador', 'Nick', 'Código'].map(txt).join(',')];
       list.forEach((tx) =>
         rows.push(
-          [txt(tx.id), txt(new Date(tx.ts).toISOString()), txt(tx.type === 'topup' ? 'Recarga' : 'Compra'), txt(tx.title), tx.amount.toFixed(2), txt(statusLabel(tx)), txt(tx.method), txt(tx.playerId), txt(tx.nick), txt(tx.code)].join(',')
+          [txt(tx.id), txt(new Date(tx.ts).toISOString()), txt(tx.type === 'topup' ? 'Recarga' : tx.type === 'adjust' ? 'Ajuste' : 'Compra'), txt(tx.title), tx.amount.toFixed(2), txt(statusLabel(tx)), txt(tx.method), txt(tx.playerId), txt(tx.nick), txt(tx.code)].join(',')
         )
       );
       const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });

@@ -44,13 +44,24 @@
     }
     const q = S.qty;
     if (!q) return null;
-    return { label: `${num(q)} ${cat.unit}`, qty: q, price: round2(q * conf.unit), old: 0, bonus: 0, valid: validQty(q) };
+    /* con promo vigente, lo tachado es lo que costaría al precio normal */
+    return { label: `${num(q)} ${cat.unit}`, qty: q, price: round2(q * conf.unit), old: conf.promo ? round2(q * conf.regular) : 0, bonus: 0, valid: validQty(q) };
   }
   function totals() {
     const p = product();
     if (!p || !p.valid) return null;
-    const disc = S.coupon ? round2((p.price * S.coupon.pct) / 100) : 0;
-    return { p, disc, total: round2(p.price - disc), save: p.old ? round2(p.old - p.price) : 0 };
+    /* Mismo orden que el servidor: primero el descuento de revendedor (si la cuenta lo tiene) y luego el cupón sobre lo que queda */
+    const rp = V.account.resellerPct();
+    const sub = rp ? round2((p.price * (100 - rp)) / 100) : p.price;
+    const disc = S.coupon ? round2((sub * S.coupon.pct) / 100) : 0;
+    return { p, rp, rdisc: round2(p.price - sub), sub, disc, total: round2(sub - disc), save: p.old ? round2(p.old - p.price) : 0 };
+  }
+  /* ¿Se puede comprar ahora? Mantenimiento o cuenta suspendida (null = sí). El servidor lo vuelve a comprobar al cobrar. */
+  function gate() {
+    if (V.account.blocked()) return { icon: 'block', title: 'Tu cuenta está suspendida', text: 'Por ahora no puedes comprar. Escríbenos y lo revisamos.' };
+    const p = V.site.paused(key);
+    if (p && !p.bypass) return { icon: 'construction', title: p.all ? 'Tienda en mantenimiento' : 'Categoría en pausa', text: V.site.pauseNote(key) };
+    return null;
   }
   /* Dirección a la que volver después de iniciar sesión o recargar (conserva la selección) */
   function nextUrl() {
@@ -217,7 +228,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    $('#qty-unit').textContent = money(conf.unit);
+    $('#qty-unit').innerHTML = conf.promo ? `<s class="tiny">${money(conf.regular)}</s> ${money(conf.unit)}` : money(conf.unit);
     const msg = $('#qty-msg');
     if (q && !validQty(q)) {
       msg.textContent = `Mínimo ${num(conf.min)} y máximo ${num(conf.max)}, de ${conf.step} en ${conf.step}.`;
@@ -258,6 +269,7 @@
     if (t) {
       html += line('Precio', (t.p.old ? `<s class="tiny">${money(t.p.old)}</s> ` : '') + money(t.p.price));
       if (t.save) html += line('Ahorras', money(t.save), 'disc');
+      if (t.rdisc) html += line(`Revendedor −${t.rp} %`, '−' + money(t.rdisc), 'disc');
       if (t.disc) html += line(`Cupón ${esc(S.coupon.code)}`, '−' + money(t.disc), 'disc');
     }
     $('#sum-lines').innerHTML = html;
@@ -271,7 +283,9 @@
   function renderBuy() {
     const t = totals();
     let hint = '';
-    if (!S.acct) hint = V.live ? 'Confirma tu ID de jugador para continuar.' : 'Verifica tu ID de jugador para continuar.';
+    const g = gate();
+    if (g) hint = g.text;
+    else if (!S.acct) hint = V.live ? 'Confirma tu ID de jugador para continuar.' : 'Verifica tu ID de jugador para continuar.';
     else if (!product()) hint = free ? 'Indica la cantidad que quieres.' : `Elige ${PICK} para continuar.`;
     else if (!t) hint = `Cantidad no válida: mínimo ${num(conf.min)}, de ${conf.step} en ${conf.step}.`;
     const h = $('#buy-hint');
@@ -334,7 +348,7 @@
     let c;
     try {
       const t = totals();
-      c = await V.checkCoupon(code, t ? t.p.price : 0); // en vivo lo valida el servidor
+      c = await V.checkCoupon(code, t ? t.sub : 0); // en vivo lo valida el servidor
     } catch (e) {
       c = { ok: false, reason: 'error' };
     }
@@ -416,6 +430,7 @@
       row('Producto', esc(t.p.label)) +
       row('ID de jugador', esc(S.acct.id)) +
       (S.acct.nick ? row('Nick', esc(S.acct.nick)) : '') +
+      (t.rdisc ? row(`Descuento de revendedor (${t.rp} %)`, '−' + pen(t.rdisc)) : '') +
       (t.disc ? row('Cupón ' + esc(S.coupon.code), '−' + pen(t.disc)) : '') +
       row('Total a pagar', pen(t.total), 'total') +
       row('Saldo después', pen(bal - t.total));
@@ -444,6 +459,8 @@
     item: 'Ese producto ya no está disponible. Recarga la página e intenta de nuevo.',
     qty: 'La cantidad no es válida. Revísala e intenta de nuevo.',
     wallet: 'No encontramos tu billetera. Cierra sesión, vuelve a entrar e intenta de nuevo.',
+    blocked: 'Tu cuenta está suspendida: por ahora no puedes comprar. Escríbenos y lo revisamos.',
+    maintenance: (r) => 'La tienda está en pausa por ahora.' + (r && r.msg ? ' ' + r.msg : ' Vuelve en un rato.'),
     network: 'Se cortó la conexión. Revisa tu internet y vuelve a intentarlo: si el pago ya se hizo, no se cobra dos veces.',
     error: 'No pudimos completar la compra. Intenta de nuevo en unos segundos.',
   };
@@ -455,11 +472,18 @@
       render();
       return ui.toast('El cupón ya no aplica. Revisa el total y vuelve a intentar.', 'err');
     }
-    ui.toast(BUY_ERR[res.reason] || BUY_ERR.error, 'err');
+    if (res.reason === 'maintenance' || res.reason === 'blocked') {
+      V.site.refresh(); // por si el equipo ya cambió algo
+      wallet.refresh();
+    }
+    const msg = BUY_ERR[res.reason] || BUY_ERR.error;
+    ui.toast(typeof msg === 'function' ? msg(res) : msg, 'err');
   }
 
   async function buy() {
     if (S.busy) return;
+    const g = gate();
+    if (g) return ui.dialog({ icon: g.icon, tone: 'warn', title: g.title, sub: esc(g.text), actions: [{ label: 'Entendido', kind: 'primary', value: true }] });
     if (!S.acct) {
       ui.toast(V.live ? 'Primero confirma tu ID de jugador.' : 'Primero verifica tu ID de jugador.', 'err');
       return focusId();
@@ -609,4 +633,5 @@
   });
   document.addEventListener('vodka:wallet', renderBal);
   document.addEventListener('vodka:catalog', repaint);
+  document.addEventListener('vodka:site', render); // mantenimiento o datos del negocio cambiados desde el panel
 })();

@@ -27,6 +27,9 @@
     { href: 'ranking.html', label: 'Ranking', key: 'ranking', icon: 'leaderboard' },
     { href: 'soporte.html', label: 'Soporte', key: 'soporte', icon: 'support_agent' },
   ];
+  /* «Cuentas» solo aparece cuando el equipo tiene cuentas publicadas en el panel */
+  const ACCOUNTS = { href: 'cuentas.html', label: 'Cuentas', key: 'cuentas', icon: 'badge' };
+  const navItems = () => (V.site.accounts > 0 || page === 'cuentas' ? NAV.slice(0, 5).concat(ACCOUNTS, NAV.slice(5)) : NAV);
   const on = (n) => (n.key === page ? 'active' : '');
   const year = new Date().getFullYear();
 
@@ -39,6 +42,8 @@
     }
   }
   function tickerHTML() {
+    /* Son compras de ejemplo: al publicar con datos reales (demo: false) no se muestran hasta que haya una fuente real */
+    if (!CFG.demo) return '';
     const items = DATA.ticker
       .map((t) => `<span class="tick">${V.gem()}<b>${esc(t.nick)}</b> adquirió ${esc(t.item)} <em>ID: ${esc(t.id)}</em></span>`)
       .join('');
@@ -48,6 +53,57 @@
       <div class="ticker-track"><div class="ticker-row">${items}${items}</div></div>
     </div>`;
   }
+  const navLinksHTML = () => navItems().map((n) => `<a href="${n.href}" class="${on(n)}" ${on(n) ? 'aria-current="page"' : ''}>${n.label}</a>`).join('');
+
+  /* ------------------------------------------------------------ avisos de la tienda
+     Arriba de la barra: cuenta suspendida, mantenimiento (de toda la tienda o de lo que se está viendo) y los
+     avisos que el equipo publica en el panel. Todo texto se escapa y los enlaces pasan por V.safeLink. */
+  const ANN_ICON = { info: 'campaign', promo: 'local_fire_department', warning: 'warning', success: 'check_circle' };
+  const seenAnn = () => {
+    try {
+      return JSON.parse(localStorage.getItem('vodka:annx') || '[]');
+    } catch (e) {
+      return [];
+    }
+  };
+  const hideAnn = (id) => {
+    try {
+      localStorage.setItem('vodka:annx', JSON.stringify(seenAnn().concat(id).slice(-30)));
+    } catch (e) {}
+  };
+  const CAT_PAGES = ['diamonds', 'fragments', 'boxes', 'cards'];
+  function notesHTML() {
+    const note = (cls, icon, html, x) =>
+      `<div class="site-note ${cls}" role="${cls === 'danger' || cls === 'warning' ? 'alert' : 'status'}"><span class="material-icons-round ico">${icon}</span><span class="txt">${html}</span>${x ? `<button class="x" type="button" data-action="ann-x" data-id="${esc(x)}" aria-label="Cerrar aviso"><span class="material-icons-round">close</span></button>` : ''}</div>`;
+    const out = [];
+    if (auth.user() && V.account.blocked()) {
+      out.push(
+        note(
+          'danger',
+          'block',
+          `<b>Tu cuenta está suspendida.</b> Por ahora no puedes comprar ni recargar. ${
+            V.hasWhatsApp() ? `<a href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 mi cuenta aparece suspendida, ¿me ayudan?')}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a> y lo revisamos.` : '<a href="soporte.html">Entra al centro de soporte</a> y lo revisamos.'
+          }`
+        )
+      );
+    }
+    const kind = V.site.maintenance.on ? 'topup' : CAT_PAGES.includes(page) ? page : page === 'recargar' ? 'topup' : '';
+    const p = kind ? V.site.paused(kind) : null;
+    if (p) out.push(note('warning', 'construction', `${esc(V.site.pauseNote(kind))}${p.bypass ? ' <b>Eres del equipo: tú sí puedes comprar.</b>' : ''}`));
+    const gone = seenAnn();
+    V.site.announcements
+      .filter((a) => !gone.includes(a.id))
+      .forEach((a) => {
+        const link = a.link && a.label ? `<a href="${esc(a.link.href)}"${a.link.external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(a.label)}</a>` : '';
+        out.push(note(a.kind, ANN_ICON[a.kind] || 'campaign', `${esc(a.message)} ${link}`, a.id));
+      });
+    return out.join('');
+  }
+  function renderNotes() {
+    const box = $('#site-notes');
+    if (box) box.innerHTML = notesHTML();
+  }
+
   function headerHTML() {
     const name = esc(CFG.brand.name);
     return `
@@ -56,7 +112,7 @@
         ? `<div class="demo-strip" id="demo-strip">
              <span>${
                V.live
-                 ? 'Versión de prueba · tu cuenta, tu saldo y tus pedidos son reales; las reseñas, el ranking y las compras en vivo todavía son de ejemplo.'
+                 ? 'Versión de prueba · tu cuenta, tu saldo y tus pedidos son reales; el ranking y las compras en vivo todavía son de ejemplo.'
                  : 'Vista previa de diseño · precios, compras, reseñas y ranking son datos de ejemplo.'
              }</span>
              ${V.live ? '' : '<button class="link" type="button" data-action="reset-demo">Reiniciar demo</button>'}
@@ -64,6 +120,7 @@
            </div>`
         : ''
     }
+    <div class="site-notes" id="site-notes">${notesHTML()}</div>
     <header class="nav" id="nav">
       <div class="container nav-inner">
         <a class="brand" href="index.html" aria-label="${name}: inicio">
@@ -75,7 +132,7 @@
           </span>
         </a>
         <nav class="nav-links" aria-label="Principal">
-          ${NAV.map((n) => `<a href="${n.href}" class="${on(n)}" ${on(n) ? 'aria-current="page"' : ''}>${n.label}</a>`).join('')}
+          ${navLinksHTML()}
         </nav>
         <div class="nav-actions">
           <button class="icon-btn" type="button" data-action="search" aria-label="Buscar"><span class="material-icons-round">search</span></button>
@@ -96,8 +153,28 @@
   }
 
   /* ----------------------------------------------------------------- footer */
+  /* «Yape, Plin o Binance Pay»: los métodos que el negocio tiene activos en el panel */
+  const payNames = () => V.site.methods().map((m) => m.name);
+  const payText = () => {
+    const n = payNames();
+    return n.length ? 'paga con ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' o ' + n[n.length - 1] : n[0]) : 'paga con tu saldo';
+  };
+  const SOCIAL = [
+    ['instagram', 'Instagram'],
+    ['tiktok', 'TikTok'],
+    ['facebook', 'Facebook'],
+    ['youtube', 'YouTube'],
+    ['telegram', 'Telegram'],
+  ];
+  function socialHTML() {
+    const so = V.site.social;
+    const links = SOCIAL.filter(([k]) => so[k]).map(([k, label]) => `<a href="${esc(so[k])}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    if (so.email) links.push(`<a href="mailto:${esc(so.email)}">${esc(so.email)}</a>`);
+    return links.join('');
+  }
   function footerHTML() {
     const name = esc(CFG.brand.name);
+    const pays = payNames().slice(0, 3).join(' / ');
     return `
     <footer class="footer">
       <div class="container">
@@ -107,11 +184,11 @@
               <span class="brand-mark"><img src="img/avatar-sm.webp" width="46" height="46" alt="" loading="lazy"></span>
               <span class="brand-word"><svg class="crown" aria-hidden="true"><use href="#crown"/></svg><b>${name.toUpperCase()}</b><small>${esc(CFG.brand.slogan)}</small></span>
             </a>
-            <p>Diamantes, fragmentos, cajas, tarjetas y pase para tu Free Fire. Compra solo con tu ID, paga con Yape o Plin y recibe tu pedido en minutos.</p>
+            <p>Diamantes, fragmentos, cajas, tarjetas y pase para tu Free Fire. Compra solo con tu ID, ${esc(payText())} y recibe tu pedido en minutos.</p>
             <div class="footer-badges">
               <span class="chip"><span class="material-icons-round">bolt</span>Entrega en minutos</span>
               <span class="chip"><span class="material-icons-round">verified_user</span>100% seguro</span>
-              <span class="chip"><span class="material-icons-round">account_balance_wallet</span>Yape / Plin</span>
+              ${pays ? `<span class="chip"><span class="material-icons-round">account_balance_wallet</span>${esc(pays)}</span>` : ''}
             </div>
           </div>
           <div>
@@ -122,6 +199,7 @@
               <a href="fragmentos.html">Fragmentos</a>
               <a href="cajas.html">Cajas</a>
               <a href="tarjetas.html">Tarjetas y pase</a>
+              ${V.site.accounts > 0 ? '<a href="cuentas.html">Cuentas en venta</a>' : ''}
               <a href="ranking.html">Ranking</a>
               <a href="perfil.html">Mi panel</a>
             </div>
@@ -132,7 +210,8 @@
               <a href="soporte.html">Centro de ayuda</a>
               <a href="recargar.html">Recargar saldo</a>
               <a href="historial.html">Mis recargas</a>
-              <a href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda')}" target="_blank" rel="noopener">WhatsApp</a>
+              ${V.hasWhatsApp() ? `<a href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+              ${socialHTML()}
             </div>
           </div>
           <div>
@@ -179,7 +258,7 @@
     return `
     <div class="fab-stack">
       <button class="fab fab-chat" type="button" data-action="chat" aria-label="Abrir asistente virtual"><span class="material-icons-round">smart_toy</span></button>
-      <a class="fab fab-wa" href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda con la web')}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">${WA_SVG}</a>
+      ${V.hasWhatsApp() ? `<a class="fab fab-wa" href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda con la web')}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">${WA_SVG}</a>` : ''}
     </div>`;
   }
 
@@ -264,7 +343,7 @@
         (u
           ? `<div class="m-user"><span class="ini">${ini}</span><div><b>${esc(u.nick)}</b><small>${esc(u.email || 'Cuenta de demostración')}</small></div></div>`
           : '') +
-        NAV.map((n) => `<a href="${n.href}" class="${on(n)}"><span class="material-icons-round">${n.icon}</span>${n.label}</a>`).join('') +
+        navItems().map((n) => `<a href="${n.href}" class="${on(n)}"><span class="material-icons-round">${n.icon}</span>${n.label}</a>`).join('') +
         '<hr>' +
         (u
           ? `<a href="perfil.html"><span class="material-icons-round">person</span>Mis datos</a>
@@ -317,11 +396,13 @@
       })
     );
     [
+      ...(V.site.accounts > 0 ? [['badge', 'Cuentas en venta', 'Cuentas de Free Fire ya armadas', 'cuentas.html', 'cuentas cuenta venta nivel armada comprar cuenta']] : []),
       ['leaderboard', 'Ranking mensual', 'Los compradores más activos', 'ranking.html', 'ranking podio premios top'],
       ['support_agent', 'Centro de soporte', 'Ayuda, WhatsApp y preguntas frecuentes', 'soporte.html', 'soporte ayuda whatsapp faq preguntas'],
-      ['add_card', 'Recargar saldo', 'Yape, Plin y más', 'recargar.html', 'recargar saldo yape plin binance'],
+      ['add_card', 'Recargar saldo', payNames().join(', ') || 'Con tu método de pago', 'recargar.html', 'recargar saldo yape plin binance'],
       ['receipt_long', 'Historial', 'Tus recargas, compras y vouchers', 'historial.html', 'historial movimientos recargas compras voucher'],
       ['person', 'Mis datos', 'Perfil, saldo y seguridad', 'perfil.html', 'perfil datos cuenta saldo contraseña'],
+      ['redeem', 'Canjear puntos', 'Cambia tus puntos por premios', 'perfil.html#canjes', 'canjear canje puntos premios recompensas'],
     ].forEach(([icon, title, sub, href, k]) => out.push({ group: 'Páginas', icon, title, sub, href, k }));
     return out;
   }
@@ -427,7 +508,8 @@
       }
     });
     if (best) chatBot(best.a);
-    else chatBot(`No estoy seguro de eso 🤔. Escríbenos por WhatsApp y te ayudamos al toque: <a href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 tengo una consulta')}" target="_blank" rel="noopener">abrir WhatsApp</a>.`, true);
+    else if (V.hasWhatsApp()) chatBot(`No estoy seguro de eso 🤔. Escríbenos por WhatsApp y te ayudamos al toque: <a href="${V.waLink('Hola ' + CFG.brand.name + ' 👋 tengo una consulta')}" target="_blank" rel="noopener">abrir WhatsApp</a>.`, true);
+    else chatBot('No estoy seguro de eso 🤔. Mira el <a href="soporte.html">centro de soporte</a>: ahí está el contacto del equipo.', true);
   }
   function buildChat() {
     chatEl = el(`
@@ -454,9 +536,11 @@
       });
       q.appendChild(b);
     });
-    const wa = el(`<button type="button">Hablar por WhatsApp</button>`);
-    wa.addEventListener('click', () => window.open(V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda'), '_blank', 'noopener'));
-    q.appendChild(wa);
+    if (V.hasWhatsApp()) {
+      const wa = el(`<button type="button">Hablar por WhatsApp</button>`);
+      wa.addEventListener('click', () => window.open(V.waLink('Hola ' + CFG.brand.name + ' 👋 necesito ayuda'), '_blank', 'noopener'));
+      q.appendChild(wa);
+    }
     $('#chat-body').appendChild(q);
     $('#chat-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -557,6 +641,9 @@
         ui.toast('Sesión cerrada', 'ok');
         if (PROTECTED.includes(page)) setTimeout(() => (location.href = 'index.html'), 500);
       });
+    } else if (act === 'ann-x') {
+      hideAnn(a.dataset.id);
+      renderNotes();
     } else if (act === 'hide-strip') {
       try {
         sessionStorage.setItem('vodka:strip', '1');
@@ -606,13 +693,30 @@
   }
   V.renderMoney = renderMoney;
 
+  /* El equipo cambió avisos, mantenimiento, contacto o métodos de pago desde el panel */
+  function renderSite() {
+    if (!chrome) return;
+    renderNotes();
+    const links = $('.nav-links');
+    if (links) links.innerHTML = navLinksHTML();
+    const ft = $('.footer');
+    if (ft) ft.outerHTML = footerHTML();
+    const fab = $('.fab-stack');
+    if (fab) fab.outerHTML = fabsHTML();
+    renderAuth(); // menú móvil y dock
+  }
+  document.addEventListener('vodka:site', renderSite);
+
   document.addEventListener('vodka:auth', (e) => {
-    if (chrome) renderAuth();
+    if (chrome) {
+      renderAuth();
+      renderNotes(); // cuenta suspendida o no
+    }
     /* sesión vencida o cerrada en otra pestaña mientras se ve una página privada */
     if (!e.detail && !V.loggingOut && PROTECTED.includes(page)) auth.require();
   });
   document.addEventListener('vodka:wallet', () => chrome && renderAuth());
-  document.addEventListener('vodka:team', () => chrome && renderAuth());
+  document.addEventListener('vodka:team', () => chrome && (renderAuth(), renderNotes()));
   document.addEventListener('vodka:currency', () => {
     renderCurrency();
     renderMoney();

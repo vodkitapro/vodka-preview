@@ -159,10 +159,37 @@
   /* ======================================================================
      SOPORTE
      ====================================================================== */
+  /* El contacto lo carga el negocio en el panel (Ajustes). Sin número de WhatsApp no se ofrece el botón y se muestran las redes. */
   function initSoporte() {
-    $('#sup-hours').textContent = CFG.hours;
-    $('#sup-number').textContent = CFG.whatsapp.display;
-    $$('[data-wa]').forEach((a) => (a.href = V.waLink('Hola ' + CFG.brand.name + ' 👋 ' + (a.dataset.wa || 'necesito ayuda'))));
+    const T = {
+      lead: $('#sup-lead').textContent,
+      title: $('#sup-title').textContent,
+      text: $('#sup-text').innerHTML,
+    };
+    function paintContact() {
+      const wa = V.hasWhatsApp();
+      $('#sup-lead').textContent = wa ? T.lead : 'Resolvemos tus dudas sobre recargas, pagos y pedidos. Un asesor real te responde.';
+      $('#sup-title').textContent = wa ? T.title : 'Estamos para ayudarte';
+      $('#sup-text').innerHTML = wa ? T.text : 'Ten a mano tu <b>código de confirmación</b> o tu ID de jugador cuando nos escribas.';
+      $('#sup-hours').textContent = CFG.hours || 'Escríbenos y te respondemos apenas podamos.';
+      const num = $('#sup-number');
+      if (wa) {
+        num.textContent = CFG.whatsapp.display;
+      } else {
+        const so = V.site.social;
+        const links = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['telegram', 'Telegram']]
+          .filter(([k]) => so[k])
+          .map(([k, label]) => `<a href="${esc(so[k])}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+        if (so.email) links.push(`<a href="mailto:${esc(so.email)}">${esc(so.email)}</a>`);
+        num.innerHTML = links.length ? 'También por: ' + links.join(' · ') : 'Muy pronto publicaremos nuestro número.';
+      }
+      $$('[data-wa]').forEach((a) => {
+        a.href = V.waLink('Hola ' + CFG.brand.name + ' 👋 ' + (a.dataset.wa || 'necesito ayuda'));
+        (a.classList.contains('btn') ? a : a.parentElement).hidden = !wa;
+      });
+    }
+    paintContact();
+    document.addEventListener('vodka:site', paintContact);
     $('#sup-faq').innerHTML = DATA.faq
       .map((f) => `<details><summary>${esc(f.q)}<span class="material-icons-round">expand_more</span></summary><div class="answer">${esc(f.a)}</div></details>`)
       .join('');
@@ -215,8 +242,17 @@
     show(location.hash.slice(1));
 
     $$('[data-brand]').forEach((n) => (n.textContent = CFG.brand.name));
-    $$('[data-wa-number]').forEach((n) => (n.textContent = CFG.whatsapp.display));
-    $$('[data-wa-link]').forEach((a) => (a.href = V.waLink('Hola ' + CFG.brand.name + ' 👋 tengo una consulta')));
+    const contact = () => {
+      const wa = V.hasWhatsApp();
+      $$('[data-wa-number]').forEach((n) => (n.textContent = wa ? CFG.whatsapp.display : 'nuestro centro de ayuda'));
+      $$('[data-wa-link]').forEach((a) => {
+        a.href = V.waLink('Hola ' + CFG.brand.name + ' 👋 tengo una consulta');
+        if (wa) a.setAttribute('target', '_blank');
+        else a.removeAttribute('target');
+      });
+    };
+    contact();
+    document.addEventListener('vodka:site', contact);
     const up = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
     $$('[data-updated]').forEach((n) => (n.textContent = up));
     if (!CFG.demo) $$('.notice[data-demo]').forEach((n) => n.remove());

@@ -38,8 +38,10 @@
       : `<span class="pack-amt">${num(tot)}</span>
       <span class="pack-unit">Diamantes</span>
       <span class="pack-bonus">${num(p.base)} + ${num(p.bonus)} extra</span>`;
-    return `<${tag} class="pack${card ? ' is-card' : ''}" ${attrs}>
-      ${d ? `<span class="pack-badge">-${d}%</span>` : ''}
+    /* promo vigente (la define el equipo en el panel → Promo del día) */
+    const promo = p.promo ? `<span class="pack-promo"><span class="material-icons-round" aria-hidden="true">local_fire_department</span>${esc(p.promo.label || 'Promo')}</span>` : '';
+    return `<${tag} class="pack${card ? ' is-card' : ''}${p.promo ? ' is-promo' : ''}" ${attrs}>
+      ${d ? `<span class="pack-badge">-${d}%</span>` : ''}${promo}
       ${art}
       ${head}
       <span class="pack-price">${p.old ? `<s data-money="${p.old}">${money(p.old)}</s>` : ''}<b data-money="${p.price}">${money(p.price)}</b></span>

@@ -66,7 +66,9 @@
       sub: 'Por ahora el cambio de contraseña lo hace nuestro equipo. Escríbenos desde tu número registrado y verificamos tu cuenta.',
       actions: [
         { label: 'Cerrar', kind: 'ghost', value: false },
-        { label: 'Escribir por WhatsApp', kind: 'wa', icon: 'chat', href: V.waLink(`Hola ${V.config.brand.name} 👋 Olvidé mi contraseña.${email ? ' Mi correo es ' + email + '.' : ''}`), blank: true },
+        V.hasWhatsApp()
+          ? { label: 'Escribir por WhatsApp', kind: 'wa', icon: 'chat', href: V.waLink(`Hola ${V.config.brand.name} 👋 Olvidé mi contraseña.${email ? ' Mi correo es ' + email + '.' : ''}`), blank: true }
+          : { label: 'Ir al centro de ayuda', kind: 'primary', icon: 'support_agent', href: 'soporte.html' },
       ],
     });
   }

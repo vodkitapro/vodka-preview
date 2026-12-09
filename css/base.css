@@ -109,6 +109,10 @@
 }
 
 /* ---------- Reset ---------- */
+/* Un elemento con el atributo hidden nunca se ve, aunque otra regla le ponga display */
+[hidden] {
+  display: none !important;
+}
 *,
 *::before,
 *::after {
@@ -945,6 +949,9 @@ input[type='number'] {
   text-align: center;
   font-size: 1.4rem;
   margin-bottom: 0.4rem;
+  /* los títulos largos no deben pasar por debajo del botón de cerrar */
+  padding-inline: 2rem;
+  overflow-wrap: anywhere;
 }
 .modal-sub {
   text-align: center;

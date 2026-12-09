@@ -48,7 +48,24 @@
     if (d < 7) return `hace ${d} días`;
     return new Date(ts).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
   };
-  const waLink = (text) => 'https://wa.me/' + CFG.whatsapp.number + (text ? '?text=' + encodeURIComponent(text) : '');
+  /* Sin número de WhatsApp cargado (el negocio aún no lo puso en el panel) el enlace lleva a la página de soporte */
+  const hasWhatsApp = () => /^\d{8,15}$/.test(String(CFG.whatsapp.number || ''));
+  const waLink = (text) => (hasWhatsApp() ? 'https://wa.me/' + CFG.whatsapp.number + (text ? '?text=' + encodeURIComponent(text) : '') : 'soporte.html');
+  /* Enlaces que vienen de la base de datos (avisos, redes): solo https:// o una página de la propia tienda.
+     Devuelve { href, external } o null. Así un dato mal escrito nunca se convierte en javascript: ni en //otro-sitio. */
+  const safeLink = (u) => {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return null;
+    if (/^https:\/\/[^\s<>"'`]+$/i.test(u)) {
+      try {
+        const x = new URL(u);
+        return x.protocol === 'https:' && x.hostname.includes('.') ? { href: x.href, external: true } : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    return /^[A-Za-z0-9_][A-Za-z0-9_.\/?#=&%-]*$/.test(u) ? { href: u, external: false } : null;
+  };
   const randCode = () => {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let s = '';
@@ -355,6 +372,48 @@
           return (c === 'x' ? r : (r & 3) | 8).toString(16);
         });
 
+  /* ------------------------------------------------ datos de la tienda (los edita el equipo en el panel)
+     Con Supabase, backend.js los lee de la base y los deja aquí (V.site): avisos, redes, cuántas cuentas hay en
+     venta y el estado de mantenimiento. Además actualiza V.config con lo que ya leen las pantallas (WhatsApp,
+     horario, límites de recarga, puntos por sol, valor del USDT y métodos de pago). Sin Supabase (demo) quedan
+     tal cual los valores de config.js. `ready` se cumple cuando ya se conoce lo último guardado en este
+     navegador o el servidor respondió (para no dibujar datos de ejemplo un instante y luego cambiarlos). */
+  const site = {
+    social: {},
+    announcements: [],
+    maintenance: { on: false, topups: false, cats: [], msg: '' },
+    accounts: 0,
+    ready: Promise.resolve(),
+    refresh: async () => false,
+    /* Métodos de pago que ya tienen a dónde pagar (los que el negocio aún no llenó no se ofrecen) */
+    methods: () => CFG.payments.filter((m) => m.ready !== false),
+    /* ¿Está en pausa esto? kind: 'topup' | 'diamonds' | 'fragments' | 'boxes' | 'cards'.
+       Devuelve null si está abierto, o { all, msg, bypass }: el equipo (bypass) sí puede comprar en pausa. */
+    paused(kind) {
+      const m = site.maintenance;
+      const hit = m.on || (kind === 'topup' ? m.topups : m.cats.indexOf(kind) !== -1);
+      if (!hit) return null;
+      return { all: !!m.on, msg: m.msg || '', bypass: !!(V.team && V.team.is && V.team.is()) };
+    },
+    pauseNote(kind) {
+      const p = site.paused(kind);
+      if (!p) return '';
+      const base = p.all ? 'La tienda está en mantenimiento.' : kind === 'topup' ? 'Las recargas están en pausa por ahora.' : 'Esta categoría está en pausa por ahora.';
+      return base + (p.msg ? ' ' + p.msg : ' Vuelve en un rato.');
+    },
+  };
+  /* Lo que se sabe de la cuenta con sesión: suspendida o con descuento de revendedor (lo decide el servidor) */
+  const account = {
+    blocked() {
+      const u = auth.user();
+      return !!(u && u.blocked);
+    },
+    resellerPct() {
+      const u = auth.user();
+      return u && u.tier === 'revendedor' ? clamp(Math.round(Number(u.resellerPct) || 0), 0, 50) : 0;
+    },
+  };
+
   /* ------------------------------------------------------------------------ UI */
   let scrollLocks = 0;
   function lockScroll(on) {
@@ -455,6 +514,15 @@
   /* Voucher (compra o recarga) */
   function voucherRows(tx) {
     const isTopup = tx.type === 'topup';
+    /* Ajuste del equipo o canje de puntos: puede mover saldo, puntos o las dos cosas */
+    if (tx.type === 'adjust') {
+      const rows = [['ID del movimiento', esc(tx.id), true], ['Concepto', esc(tx.title)]];
+      if (tx.amount) rows.push(['Saldo', (tx.amount > 0 ? '+' : '−') + money(Math.abs(tx.amount))]);
+      if (tx.points) rows.push(['Puntos', (tx.points > 0 ? '+' : '−') + num(Math.abs(tx.points))]);
+      if (tx.note) rows.push(['Detalle', esc(tx.note)]);
+      rows.push(['Origen', tx.method === 'Canje' ? 'Canje de puntos' : 'Ajuste del equipo'], ['Fecha y hora', esc(fmtDate(tx.ts))], ['Código de confirmación', esc(tx.code), true]);
+      return rows;
+    }
     const rows = [['ID del movimiento', esc(tx.id), true], ['Monto', money(Math.abs(tx.amount)), false]];
     if (!isTopup) {
       rows.push(['Producto', esc(tx.title)], ['Juego', esc(tx.game || 'Free Fire')], ['ID de jugador', esc(tx.playerId), true]);
@@ -478,17 +546,21 @@
       )
       .join('');
     const isTopup = tx.type === 'topup';
-    const msg = isTopup
+    const isAdjust = tx.type === 'adjust';
+    const msg = isAdjust
+      ? `Hola ${CFG.brand.name} 👋 Tengo una consulta sobre el movimiento ${tx.id}. Mi código de confirmación es ${tx.code}.`
+      : isTopup
       ? `Hola ${CFG.brand.name} 👋 Recargué ${money(tx.amount)} por ${tx.method}. Mi código de confirmación es ${tx.code}.`
       : `Hola ${CFG.brand.name} 👋 Compré ${tx.title} para el ID ${tx.playerId}. Mi código de confirmación es ${tx.code}.`;
     return dialog({
       icon: opts.icon || 'check',
       tone: opts.tone === undefined ? 'ok' : opts.tone,
-      title: opts.title || (isTopup ? '¡Saldo acreditado!' : '¡Pago finalizado!'),
+      title: opts.title || (isAdjust ? 'Movimiento de tu cuenta' : isTopup ? '¡Saldo acreditado!' : '¡Pago finalizado!'),
       sub: opts.sub || 'Guarda este comprobante. También queda en tu historial.',
-      html: `<div class="kv voucher">${rows}</div>`,
+      html: `<div class="kv voucher">${rows}</div>${opts.extraHtml || ''}`,
       actions: [
-        { label: 'Avisar por WhatsApp', kind: 'wa', href: waLink(msg), blank: true, icon: 'chat' },
+        ...(hasWhatsApp() ? [{ label: 'Avisar por WhatsApp', kind: 'wa', href: waLink(msg), blank: true, icon: 'chat' }] : []),
+        ...(opts.extra ? [opts.extra] : []),
         ...(opts.primary
           ? [Object.assign({ kind: 'primary' }, opts.primary)]
           : opts.history === false
@@ -577,8 +649,8 @@
 
   /* ----------------------------------------------------------------- exponer */
   Object.assign(V, {
-    $, $$, esc, el, sleep, clamp, round2, num, pad, debounce, fmtDate, ago, waLink, randCode, maskId, ready, emit,
-    store, theme, currency, money, auth, wallet, api, coupon, checkCoupon, ff, newId, ui: { toast, copy, dialog, voucher, reveal, mask, lockScroll }, SPRITE, gem, shard, box,
+    $, $$, esc, el, sleep, clamp, round2, num, pad, debounce, fmtDate, ago, waLink, hasWhatsApp, safeLink, randCode, maskId, ready, emit,
+    store, theme, currency, money, auth, wallet, api, coupon, checkCoupon, ff, newId, site, account, ui: { toast, copy, dialog, voucher, reveal, mask, lockScroll }, SPRITE, gem, shard, box,
   });
 
   /* Estado inicial global */

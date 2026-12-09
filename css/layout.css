@@ -45,6 +45,98 @@
   font-size: 18px;
 }
 
+/* ---------- Avisos de la tienda (los publica el equipo desde el panel) ---------- */
+.site-notes {
+  position: relative;
+  z-index: 59;
+}
+.site-notes:empty {
+  display: none;
+}
+.site-note {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.55rem 2.9rem 0.55rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+.site-note .ico {
+  flex: none;
+  font-size: 19px;
+  color: var(--accent);
+}
+.site-note b {
+  font-weight: 800;
+}
+.site-note a {
+  color: var(--accent-ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-note .x {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.75;
+}
+.site-note .x:hover {
+  opacity: 1;
+  background: rgba(120, 160, 255, 0.18);
+}
+.site-note .x .material-icons-round {
+  font-size: 18px;
+}
+.site-note.promo {
+  color: #fff;
+  background: var(--brand-grad);
+  border-bottom-color: transparent;
+}
+.site-note.promo .ico,
+.site-note.promo a {
+  color: #fff;
+}
+.site-note.success {
+  background: rgba(47, 227, 162, 0.14);
+}
+.site-note.success .ico {
+  color: var(--ok);
+}
+.site-note.warning {
+  background: rgba(255, 198, 92, 0.17);
+}
+.site-note.warning .ico {
+  color: var(--warn);
+}
+.site-note.danger {
+  background: rgba(255, 107, 136, 0.17);
+}
+.site-note.danger .ico {
+  color: var(--danger);
+}
+@media (max-width: 560px) {
+  .site-note {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 0.8rem;
+  }
+}
+
 /* ---------- Barra superior ---------- */
 .nav {
   position: sticky;
