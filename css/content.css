@@ -132,6 +132,9 @@
   border-width: 3px;
   box-shadow: 0 0 36px rgba(var(--glow), 0.6);
 }
+.pod > .you {
+  margin: -0.2rem 0 0;
+}
 .pod-name {
   max-width: 100%;
   font-weight: 800;

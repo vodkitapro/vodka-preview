@@ -45,12 +45,13 @@
   /* Mini podio del ranking. Con Supabase es el real del mes (el servidor ya tapa los nicks: «Ma***»); sin Supabase, el de
      ejemplo. Los puestos que nadie ocupó se ven libres. Si el equipo apagó el ranking en el panel, la franja desaparece. */
   const CROWN = '<svg class="crown-ico" viewBox="0 0 32 22" aria-hidden="true"><use href="#crown"/></svg>';
-  const pm = (x, place) =>
-    x
+  const pm = (x, place) => {
+    const nick = x && x.me && V.auth.user() ? V.auth.user().nick : x && x.nick; // tú te ves con tu nick; los demás, tapados
+    return x
       ? `<div class="pm p${place}">
            ${place === 1 ? CROWN : ''}
-           <span class="av">${esc(x.nick.charAt(0).toUpperCase())}</span>
-           <b>${esc(x.nick)}</b>
+           <span class="av">${esc(nick.charAt(0).toUpperCase())}</span>
+           <b>${esc(nick)}</b>
            <div class="bar">${place}</div>
          </div>`
       : `<div class="pm p${place} free" aria-label="Puesto ${place} libre">
@@ -59,6 +60,7 @@
            <b>Libre</b>
            <div class="bar">${place}</div>
          </div>`;
+  };
   let rankData = V.ranking ? V.ranking.cached(0) : { on: true, rows: DATA.ranking.slice(0, 3) };
   function paintMini() {
     const off = !V.site.ranking.on || (rankData && rankData.on === false);

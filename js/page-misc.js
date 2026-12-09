@@ -100,7 +100,7 @@
         ? `<div class="pod p${place} ${x.me ? 'me' : ''}">
              ${place === 1 ? CROWN : ''}
              <span class="pod-av">${initial(nickOf(x))}</span>
-             <span class="pod-name">${esc(nickOf(x))}${x.me ? ' <em class="you">Tú</em>' : ''}</span>
+             <span class="pod-name">${esc(nickOf(x))}</span>${x.me ? '<em class="you">Tú</em>' : ''}
              <div class="pod-base"><span class="pod-rank">${place}</span><span class="pod-score num">${num(x.diamonds)}</span><small>diamantes</small></div>
            </div>`
         : `<div class="pod p${place} free" aria-label="Puesto ${place} libre">
